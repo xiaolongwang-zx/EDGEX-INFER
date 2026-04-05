@@ -10,18 +10,36 @@ option(EDGEX_BACKEND_HORIZON     "Enable Horizon BPU backend"           OFF)
 option(EDGEX_BACKEND_ROCKCHIP    "Enable Rockchip RKNN backend"         OFF)
 option(EDGEX_BACKEND_NVIDIA      "Enable NVIDIA TensorRT backend"       OFF)
 option(EDGEX_BACKEND_BLACKSESAME "Enable Black Sesame NPU backend"      OFF)
+option(EDGEX_BUILD_ANDROID       "Build for Android (NDK cross-compile)" OFF)
 
 # Dependencies
+if(EDGEX_BUILD_ANDROID)
+    # Android NDK cross-compilation
+    if(NOT DEFINED ANDROID_NDK)
+        message(FATAL_ERROR "ANDROID_NDK must be set for Android builds")
+    endif()
+    # OpenCV Android SDK
+    if(DEFINED OPENCV_ANDROID_SDK)
+        set(OpenCV_DIR "${OPENCV_ANDROID_SDK}/sdk/native/jni")
+    endif()
+endif()
+
 find_package(OpenCV REQUIRED)
 
 # Core library
 file(GLOB_RECURSE CORE_SRCS src/core/*.cpp src/common/*.cpp)
 add_library(edgex_core ${CORE_SRCS})
 target_include_directories(edgex_core PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${OpenCV_INCLUDE_DIRS}
 )
 target_link_libraries(edgex_core PUBLIC ${OpenCV_LIBS})
+
+# CPU backend (always built) — compiled into edgex_core to ensure registration runs
+file(GLOB_RECURSE CPU_SRCS src/backend/cpu/*.cpp)
+if(CPU_SRCS)
+    target_sources(edgex_core PRIVATE ${CPU_SRCS})
+endif()
 
 # Backend libraries (conditionally compiled)
 if(EDGEX_BACKEND_QUALCOMM)
@@ -59,11 +77,11 @@ if(EDGEX_BACKEND_BLACKSESAME)
     target_compile_definitions(edgex_core PUBLIC EDGEX_HAS_BLACKSESAME)
 endif()
 
-# Task libraries
+# Task libraries — compiled into edgex_core to ensure static registration macros run
 file(GLOB_RECURSE TASK_SRCS src/task/*.cpp)
 if(TASK_SRCS)
-    add_library(edgex_task ${TASK_SRCS})
-    target_link_libraries(edgex_task PUBLIC edgex_core)
+    # Add task sources directly to edgex_core to avoid static-init stripping
+    target_sources(edgex_core PRIVATE ${TASK_SRCS})
 endif()
 
 # Examples
@@ -78,3 +96,13 @@ if(EDGEX_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+# Android cross-compilation helper
+# Usage:
+#   mkdir build-android && cd build-android
+#   cmake .. -DEDGEX_BUILD_ANDROID=ON \
+#     -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
+#     -DANDROID_ABI=arm64-v8a \
+#     -DANDROID_PLATFORM=android-24 \
+#     -DANDROID_NDK=$ANDROID_NDK \
+#     -DOPENCV_ANDROID_SDK=/path/to/OpenCV-android-sdk

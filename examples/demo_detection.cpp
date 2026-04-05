@@ -1,8 +1,8 @@
 /// edgex-infer example: detection demo
 #include <iostream>
 #include <opencv2/imgcodecs.hpp>
-#include "edgex/core/task.h"
-#include "edgex/task/detection.h"
+#include "core/task.h"
+#include "task/detection/detection.h"
 
 int main(int argc, char* argv[]) {
     if (argc < 3) {

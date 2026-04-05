@@ -1,5 +1,6 @@
 # Build
 build/
+build-*/
 cmake-build-*/
 .cache/
 
@@ -23,9 +24,18 @@ Thumbs.db
 *.exe
 
 # Models (large files)
+models/
 *.onnx
 *.tflite
 *.rknn
 *.bin
 *.engine
 *.plan
+*.pt
+
+# Results
+results/
+
+# Gradle
+.gradle/
+local.properties

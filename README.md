@@ -1,16 +1,18 @@
 # EdgeX-Infer
 
-**EdgeX 体系 — 边端多平台 AI 推理框架**
+<p align="center">
+  <img src="docs/banner.svg" alt="EdgeX-Infer Banner" width="100%"/>
+</p>
+
+<p align="center">
+  <strong>EdgeX 体系 — 边端多平台 AI 推理框架</strong>
+</p>
 
 EdgeX-Infer 是 EdgeX 体系的核心推理框架，提供统一的跨芯片平台推理抽象层，让算法在不同嵌入式硬件上实现"一次开发，多端部署"。
 
-> 灵感来源于 Google MediaPipe 的 Task API 设计理念 — 统一接口、硬件解耦、插件化后端。
-
 ---
 
-## EdgeX 体系全景
-
-EdgeX 是一套面向嵌入式边端设备的 AI 算法研发与部署体系，各子项目分工明确：
+## EdgeX 体系
 
 | 仓库 | 定位 | 状态 |
 |------|------|------|
@@ -27,51 +29,30 @@ EdgeX 是一套面向嵌入式边端设备的 AI 算法研发与部署体系，�
 
 ## 核心特性
 
-### 多芯片后端支持
-
-通过插件化 Backend 机制，统一适配不同芯片的推理运行时：
+**多芯片后端** — 插件化 Backend 机制，实现 `IEngine` 接口即可接入新芯片
 
 | 芯片平台 | 推理运行时 | 典型设备 |
 |----------|-----------|---------|
-| Qualcomm | SNPE / QNN | RB5, SA8155P, QCS6490 |
-| Horizon (地平线) | BPU Runtime | J3/J5/J6 征程系列 |
-| Rockchip (瑞芯微) | RKNN-Toolkit | RK3588/RK3576/RV1126 |
-| NVIDIA | TensorRT / CUDA | Jetson Orin/Xavier/Nano |
-| Black Sesame (黑芝麻) | BST NPU SDK | A1000/A1000L |
-| CPU | OpenCV DNN / ONNXRuntime | 通用 x86/ARM |
+| Qualcomm | SNPE / QNN | RB5, SA8155P |
+| Horizon | BPU Runtime | J3/J5/J6 征程系列 |
+| Rockchip | RKNN-Toolkit | RK3588/RK3576 |
+| NVIDIA | TensorRT / CUDA | Jetson Orin/Xavier |
+| Black Sesame | BST NPU SDK | A1000/A1000L |
+| CPU | OpenCV DNN | 通用 x86/ARM |
 
-> 新增芯片只需实现 `IEngine` 接口并通过 `EDGEX_REGISTER_BACKEND` 宏注册，零侵入扩展。
+**多算法任务** — 统一 Task API，已实现检测/分类/分割，接口预留跟踪/OCR/SAM/LLM
 
-### 多算法任务支持
+**多操作系统** — Android / 嵌入式 Linux / QNX / Linux x86 / Windows
 
-统一的 Task API 覆盖主流边端 AI 场景：
-
-**视觉基础任务**
-- 图像分类 (Classification)
-- 目标检测 (Detection)
-- 语义分割 (Semantic Segmentation)
-- 实例分割 (Instance Segmentation)
-- 目标跟踪 (Tracking)
-- 字符识别 (OCR)
-
-**基础大模型**
-- SAM (Segment Anything Model)
-- Grounding DINO
-- VGGT (Visual Geometry Grounded Transformer)
-
-**LLM / VLM**
-- 豆包 (Doubao)
-- Qwen-VL
-- 其他支持 ONNX/TFLite 导出的模型
+**C++ 全链路** — 推理 + 后处理 + 可视化全部 C++ 实现，板端直接输出可视化图片
 
 ---
 
-## 架构设计
+## 架构
 
 ```
 ┌─────────────────────────────────────────────────────┐
 │                   Application Layer                  │
-│            (edgex-det / edgex-seg / edgex-vlm ...)  │
 ├─────────────────────────────────────────────────────┤
 │                    Task API Layer                    │
 │  ┌──────────┬──────────┬──────────┬───────────────┐ │
@@ -84,7 +65,6 @@ EdgeX 是一套面向嵌入式边端设备的 AI 算法研发与部署体系，�
 │                   Backend Layer                      │
 │  ┌─────────┬─────────┬────────┬────────┬──────────┐ │
 │  │Qualcomm │Horizon  │Rockchip│ NVIDIA │BlackSesame│ │
-│  │SNPE/QNN │  BPU    │ RKNN   │TensorRT│  BST NPU │ │
 │  └─────────┴─────────┴────────┴────────┴──────────┘ │
 ├─────────────────────────────────────────────────────┤
 │                   Hardware Layer                     │
@@ -94,41 +74,60 @@ EdgeX 是一套面向嵌入式边端设备的 AI 算法研发与部署体系，�
 
 ---
 
+## 算法 × 芯片支持矩阵
+
+> ✅ 已验证 &nbsp; 📋 计划中 &nbsp; — 不适用
+
+| 算法任务 | Qualcomm | Horizon | Rockchip | NVIDIA | BlackSesame | CPU |
+|:---------|:--------:|:-------:|:--------:|:------:|:-----------:|:---:|
+| 目标检测 (YOLOv8) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
+| 图像分类 (MobileNetV2) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
+| 语义分割 (DeepLabV3) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
+| 实例分割 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
+| 目标跟踪 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
+| OCR | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
+| SAM / DINO / VGGT | — | — | 📋 | 📋 | — | 📋 |
+| LLM / VLM | — | — | — | 📋 | — | 📋 |
+
+---
+
+## 平台 × 芯片支持矩阵
+
+| 芯片平台 | Android | Linux 嵌入式 | QNX 车载 | Linux x86 | Windows |
+|----------|:-------:|:-----------:|:--------:|:---------:|:-------:|
+| Qualcomm | ✅ | ✅ | ✅ | ✅ 仿真 | — |
+| Horizon | ✅ | ✅ | — | ✅ 仿真 | — |
+| Rockchip | ✅ | ✅ | — | ✅ 仿真 | — |
+| NVIDIA | ✅ | ✅ | — | ✅ dGPU | ✅ dGPU |
+| Black Sesame | — | ✅ | ✅ | — | — |
+| CPU | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+---
+
 ## 项目结构
 
 ```
 edgex-infer/
-├── CMakeLists.txt              # 构建配置
-├── include/edgex/
-│   ├── core/
-│   │   ├── engine.h            # 推理引擎抽象接口
-│   │   └── task.h              # 任务抽象接口
-│   ├── backend/
-│   │   └── backend.h           # 后端注册机制
-│   └── task/
-│       ├── classification.h    # 分类结果定义
-│       ├── detection.h         # 检测结果定义
-│       ├── segmentation.h      # 分割结果定义
-│       ├── tracking.h          # 跟踪结果定义
-│       ├── ocr.h               # OCR 结果定义
-│       ├── foundation.h        # SAM/DINO/VGGT 定义
-│       └── llm.h               # LLM/VLM 接口定义
-├── src/
-│   ├── core/                   # 核心实现
-│   ├── backend/
-│   │   ├── qualcomm/           # 高通后端
-│   │   ├── horizon/            # 地平线后端
-│   │   ├── rockchip/           # 瑞芯微后端
-│   │   ├── nvidia/             # 英伟达后端
-│   │   └── blacksesame/        # 黑芝麻后端
-│   ├── task/                   # 各任务实现
-│   └── common/                 # 公共工具
-├── examples/                   # 示例代码
-├── configs/                    # 模型与任务配置
-├── tests/                      # 单元测试
-├── tools/                      # 辅助工具脚本
-├── docs/                       # 文档
-└── third_party/                # 第三方依赖
+├── src/                            # 源码（头文件 + 实现，按模块聚合）
+│   ├── edgex.h                     #   统一导出头文件
+│   ├── core/                       #   engine.h, task.h, task_registry.h, *.cpp
+│   ├── backend/                    #   backend.h + cpu/cpu_engine.h/.cpp
+│   ├── common/                     #   image_utils.h, visualize.h
+│   └── task/                       #   detection/, classification/, segmentation/, ...
+├── platform/                       # 多平台适配
+│   ├── android/                    #   JNI + Kotlin API + 示例 App + 测试
+│   ├── linux/                      #   交叉编译工具链 + V4L2 摄像头示例
+│   ├── qnx/                        #   QNX 7.1 工具链
+│   ├── linux-x86/                  #   桌面编译 + Python binding
+│   └── windows/                    #   MSVC 编译
+├── examples/                       # C++ 示例（检测/分类/分割/Pipeline）
+├── tests/                          # C++ 单元测试 (GTest)
+├── tools/                          # 自动化脚本
+│   ├── setup_and_verify.sh         #   本机环境安装 + 编译验证
+│   └── deploy_and_verify.sh        #   一键上板部署验证
+├── docs/                           # 文档
+├── build.sh                        # 统一编译入口
+└── models/                         # 模型文件 (gitignore)
 ```
 
 ---
@@ -137,70 +136,66 @@ edgex-infer/
 
 ### 环境要求
 
-- CMake >= 3.14
-- C++17 编译器
-- OpenCV >= 4.0
-- 对应芯片 SDK（按需）
+- CMake >= 3.14, C++17 编译器, OpenCV >= 4.0
 
-### 编译
+### 编译 + 运行
 
 ```bash
+# 一键安装环境 + 编译 + 验证 (Windows/MSYS2)
+bash tools/setup_and_verify.sh all
+
+# 或手动编译
 mkdir build && cd build
+cmake .. -G "MinGW Makefiles" -DEDGEX_BUILD_EXAMPLES=ON
+cmake --build . -j4
 
-# 基础编译（仅 CPU 后端）
-cmake .. && make -j$(nproc)
+# 运行检测
+./examples/demo_pipeline yolov8n.onnx none none test.jpg output/ cpu
 
-# 启用特定芯片后端
-cmake .. -DEDGEX_BACKEND_NVIDIA=ON      # NVIDIA TensorRT
-cmake .. -DEDGEX_BACKEND_ROCKCHIP=ON    # Rockchip RKNN
-cmake .. -DEDGEX_BACKEND_HORIZON=ON     # Horizon BPU
-cmake .. -DEDGEX_BACKEND_QUALCOMM=ON    # Qualcomm SNPE/QNN
-cmake .. -DEDGEX_BACKEND_BLACKSESAME=ON # Black Sesame NPU
+# 运行全部任务（检测+分类+分割，板端直接输出可视化图片）
+./examples/demo_pipeline yolov8n.onnx mobilenetv2.onnx deeplabv3.onnx test.jpg output/ cpu
 ```
 
-### 使用示例
+### 上板部署（拿到设备后一键执行）
 
-```cpp
-#include "edgex/core/task.h"
-#include "edgex/task/detection.h"
+```bash
+# RK3588
+./tools/deploy_and_verify.sh --chip rk3588 --host root@192.168.1.100 \
+    --opencv /opt/opencv-aarch64 --sdk /opt/rknn
 
-// 配置
-edgex::TaskConfig config;
-config.type = edgex::TaskType::kDetection;
-config.engine.backend = edgex::BackendType::kRockchip;
-config.engine.model_path = "yolov8n.rknn";
+# Jetson
+./tools/deploy_and_verify.sh --chip jetson --host user@jetson.local \
+    --opencv /opt/opencv-jetson
+```
 
-// 创建任务并推理
-auto task = edgex::CreateTask(edgex::TaskType::kDetection);
-task->Init(config);
+流程：交叉编译 → 推送到设备 → 板端 C++ 推理+可视化 → 拉取 jpg 到本机查看
 
-cv::Mat image = cv::imread("test.jpg");
-std::shared_ptr<edgex::BaseResult> result;
-task->Process(image, result);
+### 全平台编译
 
-auto det = std::dynamic_pointer_cast<edgex::DetectionResult>(result);
-for (const auto& box : det->boxes) {
-    std::cout << box.label << ": " << box.score << std::endl;
-}
+```bash
+./build.sh cpp                                         # 本机 C++ 编译
+./build.sh test                                        # C++ 单元测试
+./build.sh android --opencv-android /path/to/sdk       # Android
+./build.sh linux --chip rk3588 --opencv /path/to/cv    # 嵌入式 Linux
+./build.sh qnx --opencv /path/to/cv                   # QNX 车载
+./build.sh linux-x86 --python                          # Linux x86 + Python
+./build.sh windows --opencv C:/opencv/build            # Windows
+./build.sh clean                                       # 清理
 ```
 
 ---
 
-## 扩展指南
+## 扩展
 
 ### 新增芯片后端
 
-1. 在 `src/backend/` 下创建新目录
-2. 实现 `IEngine` 接口
-3. 使用 `EDGEX_REGISTER_BACKEND` 宏注册
-4. 在 `CMakeLists.txt` 中添加编译选项
+实现 `IEngine` 接口，用 `EDGEX_REGISTER_BACKEND` 宏注册：
 
 ```cpp
-// src/backend/myChip/my_engine.cpp
 #include "edgex/backend/backend.h"
 
 class MyChipEngine : public edgex::IEngine {
-    // 实现所有虚函数 ...
+    // 实现 Init, SetInput, Run, GetOutput ...
 };
 
 EDGEX_REGISTER_BACKEND(edgex::BackendType::kMyChip, MyChipEngine);
@@ -208,22 +203,37 @@ EDGEX_REGISTER_BACKEND(edgex::BackendType::kMyChip, MyChipEngine);
 
 ### 新增算法任务
 
-1. 在 `include/edgex/task/` 定义结果结构体
-2. 在 `src/task/` 实现 `ITask` 接口
-3. 注册到 `CreateTask` 工厂
+在 `include/edgex/task/` 定义结果结构体，在 `src/task/` 实现 `ITask` 接口，用 `EDGEX_REGISTER_TASK` 注册。
+
+---
+
+## 文档
+
+| 文档 | 说明 |
+|------|------|
+| [编译与验证指南](docs/build_readme.md) | 全平台编译、测试、部署、验证清单 |
+| [Android 目标检测指南](docs/android/object_detection.md) | Android 端检测算法集成全流程 |
 
 ---
 
 ## 路线图
 
-- [x] 核心抽象层设计 (IEngine / ITask / Backend Registry)
-- [ ] CPU 参考后端实现 (OpenCV DNN / ONNXRuntime)
+- [x] 核心抽象层 (IEngine / ITask / BackendRegistry / TaskRegistry)
+- [x] CPU 后端 (OpenCV DNN)
+- [x] 目标检测 (YOLOv8 前后处理 + NMS)
+- [x] 图像分类 (Softmax + Top-K)
+- [x] 语义分割 (Argmax + Mask)
+- [x] C++ 可视化 (检测框/分类/分割/Dashboard)
+- [x] Android 平台 (JNI + Kotlin API + 示例 App)
+- [x] 嵌入式 Linux 平台 (5 套交叉编译工具链)
+- [x] QNX / Windows / Linux-x86 平台
+- [x] C++ 单元测试 + Android 设备测试
+- [x] 一键上板部署验证脚本
+- [x] CPU 后端端到端验证通过 (Detection 4 objects / Classification / Segmentation 21 classes)
 - [ ] NVIDIA TensorRT 后端
 - [ ] Rockchip RKNN 后端
 - [ ] Horizon BPU 后端
 - [ ] Qualcomm SNPE 后端
-- [ ] 目标检测 Task 完整实现
-- [ ] 图像分类 Task 完整实现
 - [ ] 性能 Benchmark 工具
 - [ ] Python Binding (pybind11)
 - [ ] LLM/VLM 推理管线

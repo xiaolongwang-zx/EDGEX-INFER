@@ -1,6 +1,27 @@
-# Examples require edgex_core to be built
-# Add example executables here
+# EdgeX-Infer Examples
+# Use --whole-archive to ensure static registration macros are not stripped
 
-# Example: detection demo
-# add_executable(demo_detection demo_detection.cpp)
-# target_link_libraries(demo_detection PRIVATE edgex_core edgex_task)
+set(EDGEX_LINK_LIBS
+    -Wl,--whole-archive edgex_core -Wl,--no-whole-archive
+    ${OpenCV_LIBS}
+)
+
+# Detection demo
+add_executable(demo_detection demo_detection.cpp)
+target_link_libraries(demo_detection PRIVATE ${EDGEX_LINK_LIBS})
+target_include_directories(demo_detection PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Classification demo
+add_executable(demo_classification demo_classification.cpp)
+target_link_libraries(demo_classification PRIVATE ${EDGEX_LINK_LIBS})
+target_include_directories(demo_classification PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Segmentation demo
+add_executable(demo_segmentation demo_segmentation.cpp)
+target_link_libraries(demo_segmentation PRIVATE ${EDGEX_LINK_LIBS})
+target_include_directories(demo_segmentation PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Pipeline demo
+add_executable(demo_pipeline demo_pipeline.cpp)
+target_link_libraries(demo_pipeline PRIVATE ${EDGEX_LINK_LIBS})
+target_include_directories(demo_pipeline PRIVATE ${CMAKE_SOURCE_DIR}/src)
