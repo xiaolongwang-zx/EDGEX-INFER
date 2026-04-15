@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer.task.segmentation
 
 import dev.edgex.infer.core.Backend

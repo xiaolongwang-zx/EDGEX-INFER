@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer.task.detection
 
 import dev.edgex.infer.core.Backend

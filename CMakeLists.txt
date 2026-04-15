@@ -8,9 +8,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(EDGEX_BACKEND_QUALCOMM    "Enable Qualcomm SNPE/QNN backend"     OFF)
 option(EDGEX_BACKEND_HORIZON     "Enable Horizon BPU backend"           OFF)
 option(EDGEX_BACKEND_ROCKCHIP    "Enable Rockchip RKNN backend"         OFF)
-option(EDGEX_BACKEND_NVIDIA      "Enable NVIDIA TensorRT backend"       OFF)
+option(EDGEX_BACKEND_NVIDIA      "Enable NVIDIA CUDA backend"           OFF)
 option(EDGEX_BACKEND_BLACKSESAME "Enable Black Sesame NPU backend"      OFF)
+option(EDGEX_BACKEND_OPENVINO    "Enable OpenVINO backend"              OFF)
 option(EDGEX_BUILD_ANDROID       "Build for Android (NDK cross-compile)" OFF)
+set(EDGEX_OPENVINO_ROOT "" CACHE PATH "Path to the OpenVINO runtime root")
 
 # Dependencies
 if(EDGEX_BUILD_ANDROID)
@@ -25,6 +27,7 @@ if(EDGEX_BUILD_ANDROID)
 endif()
 
 find_package(OpenCV REQUIRED)
+find_package(Threads REQUIRED)
 
 # Core library
 file(GLOB_RECURSE CORE_SRCS src/core/*.cpp src/common/*.cpp)
@@ -33,7 +36,7 @@ target_include_directories(edgex_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${OpenCV_INCLUDE_DIRS}
 )
-target_link_libraries(edgex_core PUBLIC ${OpenCV_LIBS})
+target_link_libraries(edgex_core PUBLIC ${OpenCV_LIBS} Threads::Threads)
 
 # CPU backend (always built) — compiled into edgex_core to ensure registration runs
 file(GLOB_RECURSE CPU_SRCS src/backend/cpu/*.cpp)
@@ -65,8 +68,9 @@ endif()
 
 if(EDGEX_BACKEND_NVIDIA)
     file(GLOB_RECURSE NVIDIA_SRCS src/backend/nvidia/*.cpp)
-    add_library(edgex_backend_nvidia ${NVIDIA_SRCS})
-    target_link_libraries(edgex_backend_nvidia PRIVATE edgex_core)
+    if(NVIDIA_SRCS)
+        target_sources(edgex_core PRIVATE ${NVIDIA_SRCS})
+    endif()
     target_compile_definitions(edgex_core PUBLIC EDGEX_HAS_NVIDIA)
 endif()
 
@@ -75,6 +79,31 @@ if(EDGEX_BACKEND_BLACKSESAME)
     add_library(edgex_backend_blacksesame ${BST_SRCS})
     target_link_libraries(edgex_backend_blacksesame PRIVATE edgex_core)
     target_compile_definitions(edgex_core PUBLIC EDGEX_HAS_BLACKSESAME)
+endif()
+
+if(EDGEX_BACKEND_OPENVINO)
+    if(NOT EDGEX_OPENVINO_ROOT AND DEFINED ENV{INTEL_OPENVINO_DIR})
+        set(EDGEX_OPENVINO_ROOT "$ENV{INTEL_OPENVINO_DIR}")
+    elseif(NOT EDGEX_OPENVINO_ROOT AND DEFINED ENV{OpenVINO_DIR})
+        set(EDGEX_OPENVINO_ROOT "$ENV{OpenVINO_DIR}")
+    endif()
+
+    if(NOT EDGEX_OPENVINO_ROOT)
+        message(FATAL_ERROR "EDGEX_BACKEND_OPENVINO=ON requires EDGEX_OPENVINO_ROOT or INTEL_OPENVINO_DIR")
+    endif()
+
+    file(TO_CMAKE_PATH "${EDGEX_OPENVINO_ROOT}" EDGEX_OPENVINO_ROOT)
+    set(EDGEX_OPENVINO_INCLUDE_DIR "${EDGEX_OPENVINO_ROOT}/runtime/include")
+    if(NOT EXISTS "${EDGEX_OPENVINO_INCLUDE_DIR}/openvino/c/openvino.h")
+        message(FATAL_ERROR "OpenVINO headers not found under ${EDGEX_OPENVINO_INCLUDE_DIR}")
+    endif()
+
+    file(GLOB_RECURSE OPENVINO_SRCS src/backend/openvino/*.cpp)
+    if(OPENVINO_SRCS)
+        target_sources(edgex_core PRIVATE ${OPENVINO_SRCS})
+    endif()
+    target_include_directories(edgex_core PUBLIC ${EDGEX_OPENVINO_INCLUDE_DIR})
+    target_compile_definitions(edgex_core PUBLIC EDGEX_HAS_OPENVINO)
 endif()
 
 # Task libraries — compiled into edgex_core to ensure static registration macros run

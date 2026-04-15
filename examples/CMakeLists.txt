@@ -25,3 +25,8 @@ target_include_directories(demo_segmentation PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_executable(demo_pipeline demo_pipeline.cpp)
 target_link_libraries(demo_pipeline PRIVATE ${EDGEX_LINK_LIBS})
 target_include_directories(demo_pipeline PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Multi-stream pipeline demo
+add_executable(demo_pipeline_mt demo_pipeline_mt.cpp)
+target_link_libraries(demo_pipeline_mt PRIVATE ${EDGEX_LINK_LIBS})
+target_include_directories(demo_pipeline_mt PRIVATE ${CMAKE_SOURCE_DIR}/src)

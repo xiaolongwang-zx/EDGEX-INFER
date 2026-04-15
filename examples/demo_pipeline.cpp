@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 /// EdgeX-Infer: multi-task pipeline with on-device visualization
 /// Runs detection + classification + segmentation, saves visualization images
 /// Use "none" as model path to skip a task
@@ -17,6 +18,7 @@ static edgex::BackendType ParseBackend(const std::string& name) {
     if (name == "rockchip")      return edgex::BackendType::kRockchip;
     if (name == "nvidia")        return edgex::BackendType::kNvidia;
     if (name == "blacksesame")   return edgex::BackendType::kBlackSesame;
+    if (name == "openvino")      return edgex::BackendType::kOpenVINO;
     return edgex::BackendType::kCPU;
 }
 
@@ -60,7 +62,9 @@ int main(int argc, char* argv[]) {
         cfg.engine.model_path = det_model;
         cfg.engine.backend = backend;
         cfg.engine.num_threads = 4;
-        cfg.conf_threshold = 0.5f;
+        cfg.score_threshold = 0.5f;
+        cfg.input_width = 640;
+        cfg.input_height = 640;
 
         auto task = edgex::CreateTask(edgex::TaskType::kDetection);
         if (task && task->Init(cfg)) {
@@ -90,6 +94,9 @@ int main(int argc, char* argv[]) {
         cfg.engine.model_path = cls_model;
         cfg.engine.backend = backend;
         cfg.engine.num_threads = 4;
+        cfg.input_width = 224;
+        cfg.input_height = 224;
+        cfg.max_results = 5;
 
         auto task = edgex::CreateTask(edgex::TaskType::kClassification);
         if (task && task->Init(cfg)) {
@@ -119,6 +126,8 @@ int main(int argc, char* argv[]) {
         cfg.engine.model_path = seg_model;
         cfg.engine.backend = backend;
         cfg.engine.num_threads = 4;
+        cfg.input_width = 512;
+        cfg.input_height = 512;
 
         auto task = edgex::CreateTask(edgex::TaskType::kSegmentation);
         if (task && task->Init(cfg)) {

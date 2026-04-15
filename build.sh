@@ -38,6 +38,8 @@ print_usage() {
     echo "  --abi <abi>              Android ABI (default: arm64-v8a)"
     echo "  --chip <name>            Target chip: rk3588 | jetson | horizon | generic-aarch64 | armhf"
     echo "  --sdk <path>             Chip SDK path"
+    echo "  --nvidia                 Enable NVIDIA backend where supported"
+    echo "  --openvino               Enable OpenVINO backend where supported"
     echo "  --python                 Build Python binding (linux-x86 only)"
     echo "  --release                Build in Release mode"
     echo ""
@@ -61,6 +63,8 @@ build_cpp() {
 
     local cmake_args="-DEDGEX_BUILD_EXAMPLES=ON -DEDGEX_BUILD_TESTS=OFF"
     [ -n "$OPENCV_DIR" ] && cmake_args="$cmake_args -DOpenCV_DIR=$OPENCV_DIR"
+    [ "$ENABLE_NVIDIA" = true ] && cmake_args="$cmake_args -DEDGEX_BACKEND_NVIDIA=ON"
+    [ "$ENABLE_OPENVINO" = true ] && cmake_args="$cmake_args -DEDGEX_BACKEND_OPENVINO=ON"
     [ "$BUILD_TYPE" = "Release" ] && cmake_args="$cmake_args -DCMAKE_BUILD_TYPE=Release"
 
     cmake .. $cmake_args
@@ -79,6 +83,8 @@ build_test() {
 
     local cmake_args="-DEDGEX_BUILD_TESTS=ON -DEDGEX_BUILD_EXAMPLES=OFF"
     [ -n "$OPENCV_DIR" ] && cmake_args="$cmake_args -DOpenCV_DIR=$OPENCV_DIR"
+    [ "$ENABLE_NVIDIA" = true ] && cmake_args="$cmake_args -DEDGEX_BACKEND_NVIDIA=ON"
+    [ "$ENABLE_OPENVINO" = true ] && cmake_args="$cmake_args -DEDGEX_BACKEND_OPENVINO=ON"
 
     cmake .. $cmake_args
     cmake --build . --config Debug -j "$(nproc 2>/dev/null || echo 4)"
@@ -217,6 +223,8 @@ build_linux_x86() {
     local args=""
     [ -n "$OPENCV_DIR" ]       && args="$args --opencv $OPENCV_DIR"
     [ "$BUILD_TYPE" = "Release" ] && args="$args --release"
+    [ "$ENABLE_NVIDIA" = true ] && args="$args --nvidia"
+    [ "$ENABLE_OPENVINO" = true ] && args="$args --openvino"
     [ "$ENABLE_PYTHON" = true ] && args="$args --python"
 
     bash build.sh $args
@@ -232,6 +240,8 @@ build_windows() {
         local args=""
         [ -n "$OPENCV_DIR" ] && args="$args --opencv $OPENCV_DIR"
         [ "$BUILD_TYPE" = "Debug" ] && args="$args --debug"
+        [ "$ENABLE_NVIDIA" = true ] && args="$args --nvidia"
+        [ "$ENABLE_OPENVINO" = true ] && args="$args --openvino"
         cmd.exe /c "$(cygpath -w "$bat")" $args
     else
         echo -e "${RED}[EdgeX] build.bat not found${NC}"
@@ -251,6 +261,8 @@ ANDROID_ABI="arm64-v8a"
 CHIP=""
 SDK_PATH=""
 ENABLE_PYTHON=false
+ENABLE_NVIDIA=false
+ENABLE_OPENVINO=false
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -268,6 +280,10 @@ while [ $# -gt 0 ]; do
             CHIP="$2"; shift ;;
         --sdk)
             SDK_PATH="$2"; shift ;;
+        --nvidia)
+            ENABLE_NVIDIA=true ;;
+        --openvino)
+            ENABLE_OPENVINO=true ;;
         --python)
             ENABLE_PYTHON=true ;;
         --release)

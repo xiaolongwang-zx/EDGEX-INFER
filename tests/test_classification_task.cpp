@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 #include <gtest/gtest.h>
 #include "task/classification/classification.h"
 #include <opencv2/core.hpp>

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebSearch",
+      "Bash(rm -rf build)",
+      "Bash(mkdir build:*)",
+      "Bash(cmake .. -G \"MinGW Makefiles\" -DEDGEX_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release)",
+      "Bash(export PATH=\"/c/msys64/mingw64/bin:$PATH\")",
+      "Bash(cmake --build . -j4)"
+    ]
+  }
+}

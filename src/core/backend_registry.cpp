@@ -1,3 +1,10 @@
+/**
+ * @file backend_registry.cpp
+ * @brief BackendRegistry 单例实现及 CreateEngine() 工厂函数。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ */
 #include "backend/backend.h"
 #include <stdexcept>
 

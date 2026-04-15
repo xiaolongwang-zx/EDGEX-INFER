@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer.task.detection
 
 import android.content.Context
@@ -11,7 +12,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Object detector task — detects objects in images, video frames, or live camera streams.
+ * Object detector task 鈥?detects objects in images, video frames, or live camera streams.
  *
  * Usage:
  * ```

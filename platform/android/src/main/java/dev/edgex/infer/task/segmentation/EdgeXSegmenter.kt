@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer.task.segmentation
 
 import android.content.Context
@@ -10,7 +11,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Semantic segmentation task — assigns a class label to each pixel.
+ * Semantic segmentation task 鈥?assigns a class label to each pixel.
  *
  * Usage:
  * ```

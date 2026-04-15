@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 #ifndef EDGEX_TASK_OCR_H
 #define EDGEX_TASK_OCR_H
 

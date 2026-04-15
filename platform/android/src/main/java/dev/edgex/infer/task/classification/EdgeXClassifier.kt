@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer.task.classification
 
 import android.content.Context
@@ -10,7 +11,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Image classifier task — classifies images into predefined categories.
+ * Image classifier task 鈥?classifies images into predefined categories.
  *
  * Usage:
  * ```

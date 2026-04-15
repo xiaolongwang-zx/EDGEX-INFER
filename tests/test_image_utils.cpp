@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 #include <gtest/gtest.h>
 #include "common/image_utils.h"
 #include <opencv2/imgproc.hpp>

@@ -1,3 +1,10 @@
+/**
+ * @file visualize.h
+ * @brief 推理结果可视化工具函数：检测框绘制、分类结果展示、分割掩码叠加、看板拼接。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ */
 #ifndef EDGEX_COMMON_VISUALIZE_H
 #define EDGEX_COMMON_VISUALIZE_H
 
@@ -12,14 +19,14 @@
 
 namespace edgex {
 
-// Detection box colors (BGR)
-static const cv::Scalar kDetColors[] = {
+/// @brief 检测框颜色表（BGR），循环使用。
+inline const cv::Scalar kDetColors[] = {
     {0,255,0}, {0,0,255}, {255,0,0}, {0,255,255}, {255,0,255},
     {255,255,0}, {0,128,255}, {255,128,0}, {128,0,255}, {0,255,128}
 };
 
-// VOC-style segmentation palette (BGR)
-static const cv::Vec3b kSegPalette[] = {
+/// @brief VOC 风格分割调色板（BGR），共 21 色。
+inline const cv::Vec3b kSegPalette[] = {
     {0,0,0}, {0,0,128}, {0,128,0}, {0,128,128}, {128,0,0},
     {128,0,128}, {128,128,0}, {128,128,128}, {0,0,64}, {0,0,192},
     {0,128,64}, {0,128,192}, {128,0,64}, {128,0,192}, {128,128,64},
@@ -27,7 +34,13 @@ static const cv::Vec3b kSegPalette[] = {
     {128,64,0}
 };
 
-/// Draw detection boxes on image
+/**
+ * @brief 在图像上绘制检测框及标签。
+ *
+ * @param image  原始图像（BGR）。
+ * @param result 检测结果。
+ * @return 绘制了检测框和延迟信息的可视化图像（深拷贝）。
+ */
 inline cv::Mat VisualizeDetection(const cv::Mat& image,
                                    const DetectionResult& result) {
     cv::Mat vis = image.clone();
@@ -44,7 +57,6 @@ inline cv::Mat VisualizeDetection(const cv::Mat& image,
         cv::putText(vis, text, cv::Point(b.x1 + 2, b.y1 - 4),
                     cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 255, 255), 1);
     }
-    // Latency label
     std::string info = "Detection: " + std::to_string(result.boxes.size()) +
                        " objects | " + std::to_string((int)result.latency_ms) + "ms";
     cv::putText(vis, info, cv::Point(10, 25),
@@ -52,11 +64,16 @@ inline cv::Mat VisualizeDetection(const cv::Mat& image,
     return vis;
 }
 
-/// Draw classification results on image
+/**
+ * @brief 在图像上绘制 Top-K 分类结果（带半透明背景和进度条）。
+ *
+ * @param image  原始图像（BGR）。
+ * @param result 分类结果。
+ * @return 绘制了分类信息的可视化图像（深拷贝）。
+ */
 inline cv::Mat VisualizeClassification(const cv::Mat& image,
                                         const ClassificationResult& result) {
     cv::Mat vis = image.clone();
-    // Semi-transparent overlay
     cv::Mat overlay = vis.clone();
     int n = std::min((int)result.classes.size(), 5);
     cv::rectangle(overlay, cv::Point(0, 0), cv::Point(420, 40 + n * 35),
@@ -83,7 +100,13 @@ inline cv::Mat VisualizeClassification(const cv::Mat& image,
     return vis;
 }
 
-/// Draw segmentation mask overlay on image
+/**
+ * @brief 在图像上叠加语义分割掩码（VOC 调色板，alpha=0.5）。
+ *
+ * @param image  原始图像（BGR）。
+ * @param result 分割结果。
+ * @return 叠加了彩色掩码的可视化图像（深拷贝）。
+ */
 inline cv::Mat VisualizeSegmentation(const cv::Mat& image,
                                       const SegmentationResult& result) {
     cv::Mat vis = image.clone();
@@ -112,7 +135,17 @@ inline cv::Mat VisualizeSegmentation(const cv::Mat& image,
     return vis;
 }
 
-/// Combine 4 images into a 2x2 dashboard
+/**
+ * @brief 将原图、检测、分类、分割四张图拼接为 2×2 看板。
+ *
+ * 所有输入图像会被缩放到与 original 相同尺寸。
+ *
+ * @param original       原始图像。
+ * @param detection      检测可视化图像。
+ * @param classification 分类可视化图像。
+ * @param segmentation   分割可视化图像。
+ * @return 2×2 拼接看板图像。
+ */
 inline cv::Mat MakeDashboard(const cv::Mat& original,
                               const cv::Mat& detection,
                               const cv::Mat& classification,
@@ -126,7 +159,6 @@ inline cv::Mat MakeDashboard(const cv::Mat& original,
         resized.copyTo(dashboard(roi));
     };
 
-    // Label original
     cv::Mat orig = original.clone();
     cv::putText(orig, "Original", cv::Point(10, 30),
                 cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(255, 255, 255), 2);

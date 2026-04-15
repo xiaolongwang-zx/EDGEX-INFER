@@ -11,7 +11,8 @@ print_usage() {
     echo ""
     echo "Options:"
     echo "  --opencv <path>    OpenCV install path"
-    echo "  --nvidia           Enable NVIDIA TensorRT backend"
+    echo "  --nvidia           Enable NVIDIA CUDA backend"
+    echo "  --openvino         Enable OpenVINO backend"
     echo "  --python           Build Python binding (requires pybind11)"
     echo "  --release          Build in Release mode"
     echo "  --install <prefix> Install to prefix"
@@ -21,12 +22,14 @@ OPENCV_DIR=""
 BUILD_TYPE="Debug"
 INSTALL_PREFIX=""
 ENABLE_NVIDIA="OFF"
+ENABLE_OPENVINO="OFF"
 ENABLE_PYTHON="OFF"
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --opencv)   OPENCV_DIR="$2"; shift ;;
         --nvidia)   ENABLE_NVIDIA="ON" ;;
+        --openvino) ENABLE_OPENVINO="ON" ;;
         --python)   ENABLE_PYTHON="ON" ;;
         --release)  BUILD_TYPE="Release" ;;
         --install)  INSTALL_PREFIX="$2"; shift ;;
@@ -41,6 +44,7 @@ cd "$BUILD_DIR"
 
 CMAKE_ARGS="-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
 CMAKE_ARGS="$CMAKE_ARGS -DEDGEX_BACKEND_NVIDIA=$ENABLE_NVIDIA"
+CMAKE_ARGS="$CMAKE_ARGS -DEDGEX_BACKEND_OPENVINO=$ENABLE_OPENVINO"
 CMAKE_ARGS="$CMAKE_ARGS -DEDGEX_BUILD_PYTHON=$ENABLE_PYTHON"
 [ -n "$OPENCV_DIR" ]     && CMAKE_ARGS="$CMAKE_ARGS -DOpenCV_DIR=$OPENCV_DIR"
 [ -n "$INSTALL_PREFIX" ] && CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX"

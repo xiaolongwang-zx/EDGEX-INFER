@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 #include <jni.h>
 #include <android/bitmap.h>
 #include <android/asset_manager.h>
@@ -133,8 +134,12 @@ Java_dev_edgex_infer_task_detection_EdgeXDetector_nativeCreate(
     handle->config.engine.backend = static_cast<edgex::BackendType>(backend_id);
     handle->config.engine.model_path = AssetToTempPath(env, model);
     handle->config.engine.num_threads = num_threads;
-    handle->config.conf_threshold = conf_threshold;
-    handle->config.config_file = std::string(labels);
+    handle->config.labels_path = std::string(labels);
+    handle->config.input_width = input_w;
+    handle->config.input_height = input_h;
+    handle->config.max_results = max_results;
+    handle->config.score_threshold = conf_threshold;
+    handle->config.nms_threshold = nms_threshold;
 
     handle->task = edgex::CreateTask(edgex::TaskType::kDetection);
 
@@ -182,10 +187,11 @@ Java_dev_edgex_infer_task_detection_EdgeXDetector_nativeRelease(
 
 extern "C" JNIEXPORT jint JNICALL
 Java_dev_edgex_infer_task_detection_EdgeXDetector_nativeFindBestBackend(JNIEnv*, jclass) {
-    // Priority: QUALCOMM > NVIDIA > ROCKCHIP > HORIZON > CPU
+    // Priority: QUALCOMM > NVIDIA > OPENVINO > ROCKCHIP > HORIZON > CPU
     edgex::BackendType priorities[] = {
         edgex::BackendType::kQualcomm,
         edgex::BackendType::kNvidia,
+        edgex::BackendType::kOpenVINO,
         edgex::BackendType::kRockchip,
         edgex::BackendType::kHorizon,
     };
@@ -221,8 +227,11 @@ Java_dev_edgex_infer_task_classification_EdgeXClassifier_nativeCreate(
     handle->config.engine.backend = static_cast<edgex::BackendType>(backend_id);
     handle->config.engine.model_path = AssetToTempPath(env, model);
     handle->config.engine.num_threads = num_threads;
-    handle->config.conf_threshold = score_threshold;
-    handle->config.config_file = std::string(labels);
+    handle->config.labels_path = std::string(labels);
+    handle->config.input_width = input_w;
+    handle->config.input_height = input_h;
+    handle->config.max_results = max_results;
+    handle->config.score_threshold = score_threshold;
 
     handle->task = edgex::CreateTask(edgex::TaskType::kClassification);
 
@@ -309,7 +318,9 @@ Java_dev_edgex_infer_task_segmentation_EdgeXSegmenter_nativeCreate(
     handle->config.engine.backend = static_cast<edgex::BackendType>(backend_id);
     handle->config.engine.model_path = AssetToTempPath(env, model);
     handle->config.engine.num_threads = num_threads;
-    handle->config.config_file = std::string(labels);
+    handle->config.labels_path = std::string(labels);
+    handle->config.input_width = input_w;
+    handle->config.input_height = input_h;
 
     handle->task = edgex::CreateTask(edgex::TaskType::kSegmentation);
 

@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 /// EdgeX-Infer Linux example: V4L2 camera real-time inference
 #include <iostream>
 #include <chrono>
@@ -12,7 +13,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Usage: demo_camera <model_path> [camera_id] [backend]" << std::endl;
         std::cerr << "  model_path : Detection model (ONNX/RKNN/DLC/Engine)" << std::endl;
         std::cerr << "  camera_id  : V4L2 camera index, default 0" << std::endl;
-        std::cerr << "  backend    : cpu(default) | qualcomm | horizon | rockchip | nvidia"
+        std::cerr << "  backend    : cpu(default) | qualcomm | horizon | rockchip | nvidia | openvino"
                   << std::endl;
         return 1;
     }
@@ -27,6 +28,7 @@ int main(int argc, char* argv[]) {
         else if (b == "horizon")  backend = edgex::BackendType::kHorizon;
         else if (b == "rockchip") backend = edgex::BackendType::kRockchip;
         else if (b == "nvidia")   backend = edgex::BackendType::kNvidia;
+        else if (b == "openvino") backend = edgex::BackendType::kOpenVINO;
     }
 
     // Configure detection task
@@ -35,7 +37,9 @@ int main(int argc, char* argv[]) {
     config.engine.model_path = argv[1];
     config.engine.backend = backend;
     config.engine.num_threads = 4;
-    config.conf_threshold = 0.5f;
+    config.score_threshold = 0.5f;
+    config.input_width = 640;
+    config.input_height = 640;
 
     auto task = edgex::CreateTask(edgex::TaskType::kDetection);
     if (!task || !task->Init(config)) {

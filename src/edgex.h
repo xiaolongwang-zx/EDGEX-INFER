@@ -1,11 +1,18 @@
+/**
+ * @file edgex.h
+ * @brief EdgeX-Infer 统一公共头文件。
+ *
+ * 包含此单一头文件即可访问所有公共 API。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ */
 #ifndef EDGEX_H
 #define EDGEX_H
 
-// EdgeX-Infer unified header
-// Include this single file to access all public APIs
-
 // Core
 #include "core/engine.h"
+#include "core/pipeline.h"
 #include "core/task.h"
 #include "core/task_registry.h"
 
@@ -14,15 +21,20 @@
 
 // Common
 #include "common/image_utils.h"
+#include "common/io_utils.h"
+#include "common/string_utils.h"
+#include "common/tensor_utils.h"
 #include "common/visualize.h"
 
-// Tasks
+// Tasks — implemented
 #include "task/detection/detection.h"
 #include "task/classification/classification.h"
 #include "task/segmentation/segmentation.h"
-#include "task/tracking/tracking.h"
-#include "task/ocr/ocr.h"
-#include "task/foundation/foundation.h"
-#include "task/llm/llm.h"
+
+// Tasks — reserved (header-only, no runtime implementation yet)
+// #include "task/tracking/tracking.h"
+// #include "task/ocr/ocr.h"
+// #include "task/foundation/foundation.h"
+// #include "task/llm/llm.h"
 
 #endif  // EDGEX_H

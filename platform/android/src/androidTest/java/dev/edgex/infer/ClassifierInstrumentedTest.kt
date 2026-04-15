@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.infer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4

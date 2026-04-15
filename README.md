@@ -1,247 +1,201 @@
-# EdgeX-Infer
+<p align="center">
+  <img src="docs/banner.svg" alt="EdgeX-Infer" width="100%"/>
+</p>
+
+<h3 align="center">Heterogeneous Edge AI Inference Framework</h3>
+<p align="center"><i>One SDK · Multiple chips · Production-ready</i></p>
 
 <p align="center">
-  <img src="docs/banner.svg" alt="EdgeX-Infer Banner" width="100%"/>
+  <code>C++17</code>&ensp;·&ensp;<code>CMake ≥ 3.14</code>&ensp;·&ensp;<code>7 Backends</code>&ensp;·&ensp;<code>7 Tasks</code>&ensp;·&ensp;<code>6 Platforms</code>&ensp;·&ensp;<code>CC BY-NC 4.0</code>
 </p>
 
 <p align="center">
-  <strong>EdgeX 体系 — 边端多平台 AI 推理框架</strong>
+  <a href="docs/architecture.md">&#x1F3D7;&#xFE0F; Architecture</a>&ensp;|&ensp;<a href="docs/build_readme.md">&#x1F528; Build Guide</a>&ensp;|&ensp;<a href="docs/project_strategy_and_roadmap.md">&#x1F5FA;&#xFE0F; Roadmap</a>&ensp;|&ensp;<a href="docs/android/object_detection.md">&#x1F4F2; Android</a>
 </p>
 
-EdgeX-Infer 是 EdgeX 体系的核心推理框架，提供统一的跨芯片平台推理抽象层，让算法在不同嵌入式硬件上实现"一次开发，多端部署"。
-
 ---
 
-## EdgeX 体系
+EdgeX-Infer unifies heterogeneous AI chip runtimes behind a **single task-level C++ SDK** — from model loading to on-device visualization — so the same code runs across Qualcomm, NVIDIA, Rockchip, Intel, and more.
 
-| 仓库 | 定位 | 状态 |
-|------|------|------|
-| **edgex-infer** | 边端推理框架（本仓库） | Active |
-| edgex-det | 目标检测算法集 | Planned |
-| edgex-seg | 语义分割 / 实例分割 | Planned |
-| edgex-track | 目标跟踪 | Planned |
-| edgex-ocr | 字符识别 | Planned |
-| edgex-sam | SAM / 基础视觉模型 | Planned |
-| edgex-vlm | VLM / LLM 边端部署 | Planned |
-| edgex-train | 训练工具链 | Planned |
+> **Not** another inference runtime. A **deployment engineering layer** that sits *above* vendor runtimes and turns model demos into reproducible, multi-chip production deliveries.
 
----
+## &#x2728; Highlights
 
-## 核心特性
+&#x1F50C; **Plug-in backends** — register new chips via a single macro (`EDGEX_REGISTER_BACKEND`)
 
-**多芯片后端** — 插件化 Backend 机制，实现 `IEngine` 接口即可接入新芯片
+&#x1F3AF; **Task-level API** — get `DetectionResult` / `ClassificationResult`, not raw tensors
 
-| 芯片平台 | 推理运行时 | 典型设备 |
-|----------|-----------|---------|
-| Qualcomm | SNPE / QNN | RB5, SA8155P |
-| Horizon | BPU Runtime | J3/J5/J6 征程系列 |
-| Rockchip | RKNN-Toolkit | RK3588/RK3576 |
-| NVIDIA | TensorRT / CUDA | Jetson Orin/Xavier |
-| Black Sesame | BST NPU SDK | A1000/A1000L |
-| CPU | OpenCV DNN | 通用 x86/ARM |
+&#x1F4F1; **Multi-platform** — C++, Android Kotlin, Python, Linux ARM, Windows, QNX from one codebase
 
-**多算法任务** — 统一 Task API，已实现检测/分类/分割，接口预留跟踪/OCR/SAM/LLM
+&#x1F3ED; **Production toolchain** — convert &#x2192; benchmark &#x2192; validate &#x2192; release gate *(building)*
 
-**多操作系统** — Android / 嵌入式 Linux / QNX / Linux x86 / Windows
+&#x26A1; **Lightweight core** — header-only utilities, single `libedgex_core` library
 
-**C++ 全链路** — 推理 + 后处理 + 可视化全部 C++ 实现，板端直接输出可视化图片
-
----
-
-## 架构
+## &#x1F9E9; Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                   Application Layer                  │
-├─────────────────────────────────────────────────────┤
-│                    Task API Layer                    │
-│  ┌──────────┬──────────┬──────────┬───────────────┐ │
-│  │ Classify │ Detect   │ Segment  │ LLM/VLM  ...  │ │
-│  └──────────┴──────────┴──────────┴───────────────┘ │
-├─────────────────────────────────────────────────────┤
-│                  Core Engine Layer                   │
-│         IEngine / ITask / BackendRegistry            │
-├─────────────────────────────────────────────────────┤
-│                   Backend Layer                      │
-│  ┌─────────┬─────────┬────────┬────────┬──────────┐ │
-│  │Qualcomm │Horizon  │Rockchip│ NVIDIA │BlackSesame│ │
-│  └─────────┴─────────┴────────┴────────┴──────────┘ │
-├─────────────────────────────────────────────────────┤
-│                   Hardware Layer                     │
-│          DSP / BPU / NPU / GPU / CPU                │
-└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│  SDK          C++ / Android JNI / Python binding         │
+├─────────────────────────────────────────────────────────┤
+│  Task API     Detect │ Classify │ Segment │ Track │ ... │
+├─────────────────────────────────────────────────────────┤
+│  Core         IEngine • ITask • TensorBuffer • Registry  │
+├─────────────────────────────────────────────────────────┤
+│  Backend      CPU │ OpenVINO │ NVIDIA │ RKNN │ QNN │ ...│
+└─────────────────────────────────────────────────────────┘
 ```
 
----
+## &#x1F50C; Backend Support
 
-## 算法 × 芯片支持矩阵
+| Backend | Chip | Status |
+|:--------|:-----|:------:|
+| CPU (OpenCV DNN) | Any | &#x2705; Verified |
+| OpenVINO | Intel CPU / iGPU | &#x2705; Verified |
+| NVIDIA CUDA | dGPU / Jetson | &#x2705; Baseline |
+| RKNN | RK3588 / RK3576 | &#x1F527; Building |
+| QNN / SNPE | Snapdragon | &#x1F527; Building |
+| Horizon BPU | J5 / J6 | &#x1F527; Building |
+| Black Sesame NPU | A1000 | &#x1F527; Building |
 
-> ✅ 已验证 &nbsp; 📋 计划中 &nbsp; — 不适用
+> Adding a new backend? Implement `IEngine`, register with one line:
+> ```cpp
+> EDGEX_REGISTER_BACKEND(BackendType::kMyChip, MyChipEngine);
+> ```
 
-| 算法任务 | Qualcomm | Horizon | Rockchip | NVIDIA | BlackSesame | CPU |
-|:---------|:--------:|:-------:|:--------:|:------:|:-----------:|:---:|
-| 目标检测 (YOLOv8) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
-| 图像分类 (MobileNetV2) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
-| 语义分割 (DeepLabV3) | 📋 | 📋 | 📋 | 📋 | 📋 | ✅ |
-| 实例分割 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
-| 目标跟踪 | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
-| OCR | 📋 | 📋 | 📋 | 📋 | 📋 | 📋 |
-| SAM / DINO / VGGT | — | — | 📋 | 📋 | — | 📋 |
-| LLM / VLM | — | — | — | 📋 | — | 📋 |
+## &#x1F3AF; Task API
 
----
+| Task | Result Type | Status |
+|:-----|:------------|:------:|
+| Object Detection | `DetectionResult` &#x2192; bounding boxes | &#x2705; |
+| Classification | `ClassificationResult` &#x2192; top-K classes | &#x2705; |
+| Semantic Segmentation | `SegmentationResult` &#x2192; pixel mask | &#x2705; |
+| Instance Segmentation | `InstanceSegResult` &#x2192; instance masks | &#x1F527; |
+| Object Tracking | `TrackingResult` &#x2192; tracked objects | &#x1F527; |
+| OCR | `OCRResult` &#x2192; text blocks | &#x1F527; |
+| Foundation Models | SAM / DINO / VGGT | &#x1F527; |
 
-## 平台 × 芯片支持矩阵
-
-| 芯片平台 | Android | Linux 嵌入式 | QNX 车载 | Linux x86 | Windows |
-|----------|:-------:|:-----------:|:--------:|:---------:|:-------:|
-| Qualcomm | ✅ | ✅ | ✅ | ✅ 仿真 | — |
-| Horizon | ✅ | ✅ | — | ✅ 仿真 | — |
-| Rockchip | ✅ | ✅ | — | ✅ 仿真 | — |
-| NVIDIA | ✅ | ✅ | — | ✅ dGPU | ✅ dGPU |
-| Black Sesame | — | ✅ | ✅ | — | — |
-| CPU | ✅ | ✅ | ✅ | ✅ | ✅ |
-
----
-
-## 项目结构
-
-```
-edgex-infer/
-├── src/                            # 源码（头文件 + 实现，按模块聚合）
-│   ├── edgex.h                     #   统一导出头文件
-│   ├── core/                       #   engine.h, task.h, task_registry.h, *.cpp
-│   ├── backend/                    #   backend.h + cpu/cpu_engine.h/.cpp
-│   ├── common/                     #   image_utils.h, visualize.h
-│   └── task/                       #   detection/, classification/, segmentation/, ...
-├── platform/                       # 多平台适配
-│   ├── android/                    #   JNI + Kotlin API + 示例 App + 测试
-│   ├── linux/                      #   交叉编译工具链 + V4L2 摄像头示例
-│   ├── qnx/                        #   QNX 7.1 工具链
-│   ├── linux-x86/                  #   桌面编译 + Python binding
-│   └── windows/                    #   MSVC 编译
-├── examples/                       # C++ 示例（检测/分类/分割/Pipeline）
-├── tests/                          # C++ 单元测试 (GTest)
-├── tools/                          # 自动化脚本
-│   ├── setup_and_verify.sh         #   本机环境安装 + 编译验证
-│   └── deploy_and_verify.sh        #   一键上板部署验证
-├── docs/                           # 文档
-├── build.sh                        # 统一编译入口
-└── models/                         # 模型文件 (gitignore)
+```cpp
+// 5 lines — detect objects on any backend
+auto task = edgex::CreateTask(edgex::TaskType::kDetection);
+task->Init(config);
+std::shared_ptr<edgex::BaseResult> result;
+task->Process(image, result);
+auto det = std::dynamic_pointer_cast<edgex::DetectionResult>(result);
 ```
 
----
+## &#x1F4F1; Platform Support
 
-## 快速开始
+| Platform | Interface | Status |
+|:---------|:----------|:------:|
+| Linux x86 | C++ / Python | &#x2705; |
+| Windows | C++ | &#x2705; |
+| Android | Kotlin SDK + JNI | &#x2705; |
+| Linux ARM | C++ (cross-compile) | &#x2705; |
+| QNX | C++ (cross-compile) | &#x1F527; |
+| macOS | C++ | &#x1F527; |
 
-### 环境要求
+## &#x1F680; Quick Start
 
-- CMake >= 3.14, C++17 编译器, OpenCV >= 4.0
-
-### 编译 + 运行
+**Prerequisites:** CMake &#x2265; 3.14 &#xB7; C++17 compiler &#xB7; OpenCV &#x2265; 4.0
 
 ```bash
-# 一键安装环境 + 编译 + 验证 (Windows/MSYS2)
-bash tools/setup_and_verify.sh all
-
-# 或手动编译
+# Build
 mkdir build && cd build
-cmake .. -G "MinGW Makefiles" -DEDGEX_BUILD_EXAMPLES=ON
-cmake --build . -j4
+cmake .. -DEDGEX_BUILD_EXAMPLES=ON
+cmake --build . -j$(nproc)
 
-# 运行检测
-./examples/demo_pipeline yolov8n.onnx none none test.jpg output/ cpu
+# Run detection
+./examples/demo_detection yolov8n.onnx test.jpg
 
-# 运行全部任务（检测+分类+分割，板端直接输出可视化图片）
-./examples/demo_pipeline yolov8n.onnx mobilenetv2.onnx deeplabv3.onnx test.jpg output/ cpu
+# Run full pipeline (detection + classification + segmentation)
+./examples/demo_pipeline yolov8n.onnx mobilenetv2.onnx deeplabv3.onnx test.jpg output/
 ```
 
-### 上板部署（拿到设备后一键执行）
+<details>
+<summary>&#x1F527; <b>More build options</b></summary>
 
 ```bash
-# RK3588
+# Enable OpenVINO backend
+cmake .. -DEDGEX_BACKEND_OPENVINO=ON -DEDGEX_OPENVINO_ROOT=/path/to/openvino
+
+# Enable NVIDIA CUDA backend
+cmake .. -DEDGEX_BACKEND_NVIDIA=ON
+
+# Build & run tests
+cmake .. -DEDGEX_BUILD_TESTS=ON && cmake --build . && ctest
+
+# Unified build script
+./build.sh cpp                                        # default build
+./build.sh cpp --openvino                             # with OpenVINO
+./build.sh android --opencv-android /path/to/sdk      # Android AAR
+./build.sh linux --chip rk3588 --opencv /path/to/cv   # cross-compile
+./build.sh test                                       # unit tests
+```
+
+</details>
+
+<details>
+<summary>&#x1F4F2; <b>On-device deployment</b></summary>
+
+```bash
+# Deploy to RK3588 board
 ./tools/deploy_and_verify.sh --chip rk3588 --host root@192.168.1.100 \
     --opencv /opt/opencv-aarch64 --sdk /opt/rknn
 
-# Jetson
+# Deploy to Jetson
 ./tools/deploy_and_verify.sh --chip jetson --host user@jetson.local \
     --opencv /opt/opencv-jetson
 ```
 
-流程：交叉编译 → 推送到设备 → 板端 C++ 推理+可视化 → 拉取 jpg 到本机查看
+</details>
 
-### 全平台编译
+## &#x1F4C1; Project Structure
 
-```bash
-./build.sh cpp                                         # 本机 C++ 编译
-./build.sh test                                        # C++ 单元测试
-./build.sh android --opencv-android /path/to/sdk       # Android
-./build.sh linux --chip rk3588 --opencv /path/to/cv    # 嵌入式 Linux
-./build.sh qnx --opencv /path/to/cv                   # QNX 车载
-./build.sh linux-x86 --python                          # Linux x86 + Python
-./build.sh windows --opencv C:/opencv/build            # Windows
-./build.sh clean                                       # 清理
+```
+edgex-infer/
+├── src/
+│   ├── core/           # IEngine, ITask, Registry contracts
+│   ├── backend/        # CPU, NVIDIA, OpenVINO engines
+│   ├── task/           # Detection, Classification, Segmentation ...
+│   └── common/         # Image, Tensor, Visualization utilities
+├── platform/           # Android, Linux, Windows, QNX, Python
+├── examples/           # C++ demos
+├── tests/              # GTest unit tests
+├── tools/              # convert, bench, validate, deploy scripts
+├── manifests/          # Model & backend capability manifests
+└── docs/               # Architecture, build guide, roadmap
 ```
 
----
+## &#x1F5FA;&#xFE0F; Roadmap
 
-## 扩展
+| Milestone | Target | Key Deliverables |
+|:----------|:-------|:-----------------|
+| **M1** &#x2014; Infrastructure | Week 1-4 | TensorRT backend, benchmark framework |
+| **M2** &#x2014; Real delivery | Week 5-8 | RKNN backend, conversion pipeline |
+| **M3** &#x2014; Release ready | Week 9-12 | Validation chain, v1.0 release gate |
 
-### 新增芯片后端
+See [full roadmap &#x2192;](docs/project_strategy_and_roadmap.md)
 
-实现 `IEngine` 接口，用 `EDGEX_REGISTER_BACKEND` 宏注册：
+## &#x1F310; EdgeX Ecosystem
 
-```cpp
-#include "edgex/backend/backend.h"
+| Repository | Purpose | Status |
+|:-----------|:--------|:------:|
+| **edgex-infer** | Core inference framework *(this repo)* | &#x1F7E2; Active |
+| edgex-det | Detection algorithm collection | &#x1F4CB; Planned |
+| edgex-seg | Segmentation algorithms | &#x1F4CB; Planned |
+| edgex-track | Tracking algorithms | &#x1F4CB; Planned |
+| edgex-ocr | OCR pipeline | &#x1F4CB; Planned |
+| edgex-vlm | VLM / LLM edge deployment | &#x1F4CB; Planned |
 
-class MyChipEngine : public edgex::IEngine {
-    // 实现 Init, SetInput, Run, GetOutput ...
-};
+## &#x1F4D6; Documentation
 
-EDGEX_REGISTER_BACKEND(edgex::BackendType::kMyChip, MyChipEngine);
-```
+| Doc | Description |
+|:----|:------------|
+| [&#x1F3D7;&#xFE0F; Architecture](docs/architecture.md) | Module responsibilities, data flow, design contracts |
+| [&#x1F528; Build Guide](docs/build_readme.md) | Build, test, deploy across all platforms |
+| [&#x1F5FA;&#xFE0F; Strategy & Roadmap](docs/project_strategy_and_roadmap.md) | Positioning, commercialization, 12-week plan |
+| [&#x1F4F2; Android Detection](docs/android/object_detection.md) | End-to-end Android integration guide |
 
-### 新增算法任务
+## &#x1F4C4; License
 
-在 `include/edgex/task/` 定义结果结构体，在 `src/task/` 实现 `ITask` 接口，用 `EDGEX_REGISTER_TASK` 注册。
-
----
-
-## 文档
-
-| 文档 | 说明 |
-|------|------|
-| [编译与验证指南](docs/build_readme.md) | 全平台编译、测试、部署、验证清单 |
-| [Android 目标检测指南](docs/android/object_detection.md) | Android 端检测算法集成全流程 |
-
----
-
-## 路线图
-
-- [x] 核心抽象层 (IEngine / ITask / BackendRegistry / TaskRegistry)
-- [x] CPU 后端 (OpenCV DNN)
-- [x] 目标检测 (YOLOv8 前后处理 + NMS)
-- [x] 图像分类 (Softmax + Top-K)
-- [x] 语义分割 (Argmax + Mask)
-- [x] C++ 可视化 (检测框/分类/分割/Dashboard)
-- [x] Android 平台 (JNI + Kotlin API + 示例 App)
-- [x] 嵌入式 Linux 平台 (5 套交叉编译工具链)
-- [x] QNX / Windows / Linux-x86 平台
-- [x] C++ 单元测试 + Android 设备测试
-- [x] 一键上板部署验证脚本
-- [x] CPU 后端端到端验证通过 (Detection 4 objects / Classification / Segmentation 21 classes)
-- [ ] NVIDIA TensorRT 后端
-- [ ] Rockchip RKNN 后端
-- [ ] Horizon BPU 后端
-- [ ] Qualcomm SNPE 后端
-- [ ] 性能 Benchmark 工具
-- [ ] Python Binding (pybind11)
-- [ ] LLM/VLM 推理管线
-
----
-
-## License
-
-CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International)
-
-本项目仅供个人学习、学术研究及非商业用途。未经授权，禁止将本项目用于任何商业目的。详见 [LICENSE](LICENSE) 文件。
+This project is licensed under [CC BY-NC 4.0](LICENSE). Evaluating transition to Apache-2.0 for the core framework — see [roadmap](docs/project_strategy_and_roadmap.md#7-开源策略建议) for details.

@@ -1,3 +1,4 @@
+// Developer: xiaolong.wang
 #include <gtest/gtest.h>
 #include "backend/backend.h"
 #include "core/engine.h"
@@ -8,9 +9,9 @@ using namespace edgex;
 class MockEngine : public IEngine {
 public:
     bool Init(const EngineConfig&) override { return true; }
-    bool SetInput(int, const void*, size_t) override { return true; }
+    bool SetInput(int, const TensorBuffer&) override { return true; }
     bool Run() override { return true; }
-    bool GetOutput(int, void*, size_t) override { return true; }
+    bool GetOutput(int, TensorBuffer&) override { return true; }
     std::vector<TensorInfo> GetInputInfo() const override { return {}; }
     std::vector<TensorInfo> GetOutputInfo() const override { return {}; }
 };
@@ -65,3 +66,10 @@ TEST(BackendRegistry, MultipleBackends) {
     ASSERT_NE(cpu, nullptr);
     ASSERT_NE(nvidia, nullptr);
 }
+
+#ifdef EDGEX_HAS_OPENVINO
+TEST(BackendRegistry, OpenVinoRegistered) {
+    auto engine = CreateEngine(BackendType::kOpenVINO);
+    ASSERT_NE(engine, nullptr);
+}
+#endif

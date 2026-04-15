@@ -1,20 +1,28 @@
+/**
+ * @file segmentation_task.cpp
+ * @brief 语义分割任务实现，支持 [1, num_classes, H, W] 输出格式。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ */
 #include "core/task.h"
 #include "core/task_registry.h"
 #include "task/segmentation/segmentation.h"
-#include "common/image_utils.h"
-#include "backend/cpu/cpu_engine.h"
+#include "common/tensor_utils.h"
+#include <opencv2/imgproc.hpp>
 #include <opencv2/dnn.hpp>
 #include <chrono>
-#include <fstream>
 
 namespace edgex {
 
-class SegmentationTask : public ITask {
+class SegmentationTask : public TaskBase {
 public:
     bool Init(const TaskConfig& config) override {
         config_ = config;
         engine_ = CreateEngine(config.engine.backend);
         if (!engine_ || !engine_->Init(config.engine)) return false;
+        if (config.input_width > 0) input_w_ = config.input_width;
+        if (config.input_height > 0) input_h_ = config.input_height;
         return true;
     }
 
@@ -22,6 +30,7 @@ public:
 
     bool Process(const cv::Mat& input,
                  std::shared_ptr<BaseResult>& result) override {
+        if (input.empty()) return false;
         auto t0 = std::chrono::high_resolution_clock::now();
 
         cv::Mat rgb;
@@ -31,27 +40,22 @@ public:
                                                cv::Size(input_w_, input_h_),
                                                cv::Scalar(), false, false);
 
-        auto* cpu_engine = dynamic_cast<CpuEngine*>(engine_.get());
-        if (cpu_engine) {
-            cpu_engine->SetInputBlob(blob);
-        } else {
-            engine_->SetInput(0, blob.data, blob.total() * blob.elemSize());
-        }
-
+        TensorBuffer input_tensor = MatToTensorBuffer(blob, "input");
+        if (!engine_->SetInput(0, input_tensor)) return false;
         if (!engine_->Run()) return false;
 
         auto seg_result = std::make_shared<SegmentationResult>();
 
         try {
-            if (cpu_engine) {
-                const auto& outs = cpu_engine->GetOutputMats();
-                if (outs.empty()) return false;
-                PostProcess(outs[0], input.rows, input.cols, seg_result);
-            }
+            TensorBuffer output_tensor;
+            if (!engine_->GetOutput(0, output_tensor)) return false;
+
+            cv::Mat output;
+            if (!TensorBufferToMat(output_tensor, output)) return false;
+            PostProcess(output, input.rows, input.cols, seg_result);
         } catch (const cv::Exception&) {
             // Model output shape incompatible with segmentation post-process
-            result = seg_result;
-            return true;
+            return false;
         }
 
         auto t1 = std::chrono::high_resolution_clock::now();
@@ -60,19 +64,11 @@ public:
         return true;
     }
 
-    bool ProcessBatch(const std::vector<cv::Mat>& inputs,
-                      std::vector<std::shared_ptr<BaseResult>>& results) override {
-        results.resize(inputs.size());
-        for (size_t i = 0; i < inputs.size(); ++i) {
-            if (!Process(inputs[i], results[i])) return false;
-        }
-        return true;
-    }
-
 private:
     void PostProcess(const cv::Mat& output, int orig_h, int orig_w,
                      std::shared_ptr<SegmentationResult>& result) {
         // output shape: [1, num_classes, H, W]
+        if (output.dims != 4) return;
         int num_classes = output.size[1];
         int out_h = output.size[2];
         int out_w = output.size[3];

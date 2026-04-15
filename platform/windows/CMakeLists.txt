@@ -15,7 +15,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(EDGEX_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 
-option(EDGEX_BACKEND_NVIDIA "Enable NVIDIA TensorRT (dGPU)" OFF)
+option(EDGEX_BACKEND_NVIDIA "Enable NVIDIA CUDA backend (dGPU)" OFF)
+option(EDGEX_BACKEND_OPENVINO "Enable OpenVINO backend" OFF)
+set(EDGEX_OPENVINO_ROOT "" CACHE PATH "Path to the OpenVINO runtime root")
 
 # OpenCV
 find_package(OpenCV REQUIRED)
@@ -41,14 +43,34 @@ target_link_libraries(edgex PUBLIC ${OpenCV_LIBS})
 # MSVC-specific: export all symbols
 set_target_properties(edgex PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
-# NVIDIA dGPU backend
+# NVIDIA dGPU backend (OpenCV DNN CUDA baseline)
 if(EDGEX_BACKEND_NVIDIA)
-    find_package(CUDA)
-    find_library(NVINFER_LIB nvinfer)
     file(GLOB_RECURSE NVIDIA_SRCS "${EDGEX_ROOT}/src/backend/nvidia/*.cpp")
     target_sources(edgex PRIVATE ${NVIDIA_SRCS})
-    target_link_libraries(edgex PRIVATE ${NVINFER_LIB} ${CUDA_LIBRARIES})
     target_compile_definitions(edgex PUBLIC EDGEX_HAS_NVIDIA)
+endif()
+
+if(EDGEX_BACKEND_OPENVINO)
+    if(NOT EDGEX_OPENVINO_ROOT AND DEFINED ENV{INTEL_OPENVINO_DIR})
+        set(EDGEX_OPENVINO_ROOT "$ENV{INTEL_OPENVINO_DIR}")
+    elseif(NOT EDGEX_OPENVINO_ROOT AND DEFINED ENV{OpenVINO_DIR})
+        set(EDGEX_OPENVINO_ROOT "$ENV{OpenVINO_DIR}")
+    endif()
+
+    if(NOT EDGEX_OPENVINO_ROOT)
+        message(FATAL_ERROR "EDGEX_BACKEND_OPENVINO=ON requires EDGEX_OPENVINO_ROOT or INTEL_OPENVINO_DIR")
+    endif()
+
+    file(TO_CMAKE_PATH "${EDGEX_OPENVINO_ROOT}" EDGEX_OPENVINO_ROOT)
+    set(EDGEX_OPENVINO_INCLUDE_DIR "${EDGEX_OPENVINO_ROOT}/runtime/include")
+    if(NOT EXISTS "${EDGEX_OPENVINO_INCLUDE_DIR}/openvino/c/openvino.h")
+        message(FATAL_ERROR "OpenVINO headers not found under ${EDGEX_OPENVINO_INCLUDE_DIR}")
+    endif()
+
+    file(GLOB_RECURSE OPENVINO_SRCS "${EDGEX_ROOT}/src/backend/openvino/*.cpp")
+    target_sources(edgex PRIVATE ${OPENVINO_SRCS})
+    target_include_directories(edgex PUBLIC ${EDGEX_OPENVINO_INCLUDE_DIR})
+    target_compile_definitions(edgex PUBLIC EDGEX_HAS_OPENVINO)
 endif()
 
 # Install

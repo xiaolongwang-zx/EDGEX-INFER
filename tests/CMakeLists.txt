@@ -26,6 +26,13 @@ add_executable(test_backend_registry
 )
 target_include_directories(test_backend_registry PRIVATE ${EDGEX_INCLUDE_DIR})
 target_link_libraries(test_backend_registry GTest::gtest_main ${OpenCV_LIBS})
+if(EDGEX_BACKEND_OPENVINO)
+    target_sources(test_backend_registry PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/backend/openvino/openvino_engine.cpp
+    )
+    target_include_directories(test_backend_registry PRIVATE ${EDGEX_OPENVINO_INCLUDE_DIR})
+    target_compile_definitions(test_backend_registry PRIVATE EDGEX_HAS_OPENVINO)
+endif()
 add_test(NAME BackendRegistry COMMAND test_backend_registry)
 
 # Test: detection post-process
@@ -63,3 +70,34 @@ add_executable(test_segmentation
 target_include_directories(test_segmentation PRIVATE ${EDGEX_INCLUDE_DIR})
 target_link_libraries(test_segmentation GTest::gtest_main ${OpenCV_LIBS})
 add_test(NAME Segmentation COMMAND test_segmentation)
+
+# Test: pipeline scheduler
+add_executable(test_pipeline
+    test_pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/task_factory.cpp
+)
+target_include_directories(test_pipeline PRIVATE ${EDGEX_INCLUDE_DIR})
+target_link_libraries(test_pipeline PRIVATE GTest::gtest_main ${OpenCV_LIBS})
+add_test(NAME Pipeline COMMAND test_pipeline)
+
+if(EDGEX_BACKEND_OPENVINO)
+    file(TO_CMAKE_PATH "${CMAKE_SOURCE_DIR}" EDGEX_TEST_PROJECT_ROOT)
+
+    add_executable(test_openvino_runtime
+        test_openvino_runtime.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/backend_registry.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/backend/openvino/openvino_engine.cpp
+    )
+    target_include_directories(test_openvino_runtime PRIVATE
+        ${EDGEX_INCLUDE_DIR}
+        ${EDGEX_OPENVINO_INCLUDE_DIR}
+    )
+    target_link_libraries(test_openvino_runtime PRIVATE GTest::gtest_main ${OpenCV_LIBS})
+    target_compile_definitions(test_openvino_runtime PRIVATE
+        EDGEX_HAS_OPENVINO
+        EDGEX_TEST_PROJECT_ROOT="${EDGEX_TEST_PROJECT_ROOT}"
+        EDGEX_TEST_OPENVINO_ROOT="${EDGEX_OPENVINO_ROOT}"
+    )
+    add_test(NAME OpenVinoRuntimeStrict COMMAND test_openvino_runtime)
+endif()

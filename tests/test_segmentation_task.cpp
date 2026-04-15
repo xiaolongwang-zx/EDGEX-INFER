@@ -1,6 +1,8 @@
+// Developer: xiaolong.wang
 #include <gtest/gtest.h>
 #include "task/segmentation/segmentation.h"
 #include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
 using namespace edgex;
 
@@ -40,7 +42,8 @@ static cv::Mat MakeSegOutput(int num_classes, int h, int w,
     // Set dominant class to high value
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            output.at<float>(0, dominant_class, y, x) = 10.0f;
+            int idx[] = {0, dominant_class, y, x};
+            output.at<float>(idx) = 10.0f;
         }
     }
     return output;
@@ -68,12 +71,18 @@ TEST(SegmentationPostProcess, TwoRegions) {
     // Top half: class 1 dominant
     for (int y = 0; y < 2; ++y)
         for (int x = 0; x < 4; ++x)
-            output.at<float>(0, 1, y, x) = 10.0f;
+        {
+            int idx[] = {0, 1, y, x};
+            output.at<float>(idx) = 10.0f;
+        }
 
     // Bottom half: class 2 dominant
     for (int y = 2; y < 4; ++y)
         for (int x = 0; x < 4; ++x)
-            output.at<float>(0, 2, y, x) = 10.0f;
+        {
+            int idx[] = {0, 2, y, x};
+            output.at<float>(idx) = 10.0f;
+        }
 
     auto mask = SimulateArgmax(output, 4, 4);
 
@@ -112,7 +121,8 @@ TEST(SegmentationPostProcess, Checkerboard) {
     for (int y = 0; y < 4; ++y) {
         for (int x = 0; x < 4; ++x) {
             int cls = (y + x) % 2;
-            output.at<float>(0, cls, y, x) = 10.0f;
+            int idx[] = {0, cls, y, x};
+            output.at<float>(idx) = 10.0f;
         }
     }
 

@@ -1,3 +1,4 @@
+﻿// Developer: xiaolong.wang
 package dev.edgex.example
 
 import android.app.Activity

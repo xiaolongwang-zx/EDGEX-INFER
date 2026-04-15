@@ -1,26 +1,38 @@
+/**
+ * @file detection_task.cpp
+ * @brief YOLOv8 目标检测任务实现（基于 CPU 后端）。
+ *
+ * 支持 [1, 4+num_classes, num_boxes] 和 [1, num_boxes, 4+num_classes] 两种输出格式。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ */
 #include "core/task.h"
 #include "core/task_registry.h"
 #include "task/detection/detection.h"
 #include "common/image_utils.h"
-#include "backend/cpu/cpu_engine.h"
+#include "common/io_utils.h"
+#include "common/tensor_utils.h"
 #include <opencv2/dnn.hpp>
 #include <chrono>
-#include <fstream>
-#include <numeric>
 
 namespace edgex {
 
-class DetectionTask : public ITask {
+class DetectionTask : public TaskBase {
 public:
     bool Init(const TaskConfig& config) override {
         config_ = config;
         engine_ = CreateEngine(config.engine.backend);
         if (!engine_ || !engine_->Init(config.engine)) return false;
 
-        // Load labels if config file is provided
-        if (!config.config_file.empty()) {
-            LoadLabels(config.config_file);
+        if (!config.labels_path.empty()) {
+            labels_ = LoadLabels(config.labels_path);
         }
+        if (config.input_width > 0) input_w_ = config.input_width;
+        if (config.input_height > 0) input_h_ = config.input_height;
+        if (config.nms_threshold >= 0.0f) nms_threshold_ = config.nms_threshold;
+        if (config.max_results > 0) max_results_ = config.max_results;
+        if (config.score_threshold >= 0.0f) score_threshold_ = config.score_threshold;
         return true;
     }
 
@@ -28,6 +40,7 @@ public:
 
     bool Process(const cv::Mat& input,
                  std::shared_ptr<BaseResult>& result) override {
+        if (input.empty()) return false;
         auto t0 = std::chrono::high_resolution_clock::now();
 
         // Preprocess: letterbox + normalize + blob
@@ -41,33 +54,16 @@ public:
                                                cv::Size(input_w_, input_h_),
                                                cv::Scalar(), false, false);
 
-        // Set input and run
-        auto* cpu_engine = dynamic_cast<CpuEngine*>(engine_.get());
-        if (cpu_engine) {
-            cpu_engine->SetInputBlob(blob);
-        } else {
-            engine_->SetInput(0, blob.data, blob.total() * blob.elemSize());
-        }
-
+        TensorBuffer input_tensor = MatToTensorBuffer(blob, "input");
+        if (!engine_->SetInput(0, input_tensor)) return false;
         if (!engine_->Run()) return false;
 
-        // Get output
-        auto out_info = engine_->GetOutputInfo();
-        std::vector<float> output_data;
+        TensorBuffer output_tensor;
+        if (!engine_->GetOutput(0, output_tensor)) return false;
 
-        if (cpu_engine) {
-            const auto& outs = cpu_engine->GetOutputMats();
-            if (outs.empty()) return false;
-            // YOLOv8 output: [1, num_classes+4, num_boxes] or [1, num_boxes, num_classes+4]
-            PostProcessYOLOv8(outs[0], input.cols, input.rows, lb, result);
-        } else {
-            // Generic path
-            if (out_info.empty()) return false;
-            int total = 1;
-            for (int s : out_info[0].shape) total *= s;
-            output_data.resize(total);
-            engine_->GetOutput(0, output_data.data(), total * sizeof(float));
-        }
+        cv::Mat output;
+        if (!TensorBufferToMat(output_tensor, output)) return false;
+        PostProcessYOLOv8(output, input.cols, input.rows, lb, result);
 
         auto t1 = std::chrono::high_resolution_clock::now();
         if (result) {
@@ -76,27 +72,19 @@ public:
         return true;
     }
 
-    bool ProcessBatch(const std::vector<cv::Mat>& inputs,
-                      std::vector<std::shared_ptr<BaseResult>>& results) override {
-        results.resize(inputs.size());
-        for (size_t i = 0; i < inputs.size(); ++i) {
-            if (!Process(inputs[i], results[i])) return false;
-        }
-        return true;
-    }
-
 private:
     void PostProcessYOLOv8(const cv::Mat& output, int orig_w, int orig_h,
                            const LetterboxInfo& lb,
                            std::shared_ptr<BaseResult>& result);
-    void LoadLabels(const std::string& path);
 
     TaskConfig config_;
     std::unique_ptr<IEngine> engine_;
     std::vector<std::string> labels_;
     int input_w_ = 640;
     int input_h_ = 640;
+    float score_threshold_ = 0.5f;
     float nms_threshold_ = 0.45f;
+    int max_results_ = -1;
 };
 
 void DetectionTask::PostProcessYOLOv8(const cv::Mat& output,
@@ -104,16 +92,32 @@ void DetectionTask::PostProcessYOLOv8(const cv::Mat& output,
                                        const LetterboxInfo& lb,
                                        std::shared_ptr<BaseResult>& result) {
     auto det_result = std::make_shared<DetectionResult>();
+    if (output.dims != 3) {
+        result = det_result;
+        return;
+    }
 
-    // YOLOv8 output shape: [1, 4+num_classes, num_boxes]
-    // Transpose to [num_boxes, 4+num_classes]
-    int rows = output.size[2];  // num_boxes
-    int cols = output.size[1];  // 4 + num_classes
+    // Support both [1, 4+num_classes, num_boxes] and [1, num_boxes, 4+num_classes].
+    int rows = output.size[1];
+    int cols = output.size[2];
+    bool channels_first = output.size[1] < output.size[2];
+    if (channels_first) {
+        rows = output.size[2];
+        cols = output.size[1];
+    }
     int num_classes = cols - 4;
+    if (num_classes <= 0) {
+        result = det_result;
+        return;
+    }
 
     cv::Mat out_t;
-    cv::Mat out_2d = output.reshape(1, {cols, rows});
-    cv::transpose(out_2d, out_t);  // [num_boxes, 4+num_classes]
+    cv::Mat out_2d = output.reshape(1, {output.size[1], output.size[2]});
+    if (channels_first) {
+        cv::transpose(out_2d, out_t);  // [num_boxes, 4+num_classes]
+    } else {
+        out_t = out_2d;
+    }
 
     std::vector<cv::Rect2f> boxes;
     std::vector<float> scores;
@@ -133,7 +137,7 @@ void DetectionTask::PostProcessYOLOv8(const cv::Mat& output,
             }
         }
 
-        if (best_score < config_.conf_threshold) continue;
+        if (best_score < score_threshold_) continue;
 
         // Convert from letterbox coords to original image coords
         float x1 = (cx - w / 2 - lb.pad_w) / lb.scale;
@@ -154,6 +158,9 @@ void DetectionTask::PostProcessYOLOv8(const cv::Mat& output,
 
     // NMS
     auto keep = NMS(boxes, scores, nms_threshold_);
+    if (max_results_ > 0 && static_cast<int>(keep.size()) > max_results_) {
+        keep.resize(max_results_);
+    }
 
     for (int idx : keep) {
         DetBox box;
@@ -169,14 +176,6 @@ void DetectionTask::PostProcessYOLOv8(const cv::Mat& output,
     }
 
     result = det_result;
-}
-
-void DetectionTask::LoadLabels(const std::string& path) {
-    std::ifstream ifs(path);
-    std::string line;
-    while (std::getline(ifs, line)) {
-        if (!line.empty()) labels_.push_back(line);
-    }
 }
 
 EDGEX_REGISTER_TASK(TaskType::kDetection, DetectionTask);
