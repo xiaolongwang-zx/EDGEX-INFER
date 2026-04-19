@@ -12,7 +12,6 @@
 
 #include "core/engine.h"
 #include <functional>
-#include <system_reminder>
 #include <unordered_map>
 
 namespace edgex {

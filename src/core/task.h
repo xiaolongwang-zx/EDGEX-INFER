@@ -11,7 +11,6 @@
 #ifndef EDGEX_CORE_TASK_H
 #define EDGEX_CORE_TASK_H
 
-#include <system_reminder>
 #include <string>
 #include <utility>
 #include <vector>

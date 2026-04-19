@@ -6,11 +6,11 @@
 <p align="center"><i>One SDK · Multiple chips · Production-ready</i></p>
 
 <p align="center">
-  <code>C++17</code>&ensp;·&ensp;<code>CMake ≥ 3.14</code>&ensp;·&ensp;<code>7 Backends</code>&ensp;·&ensp;<code>7 Tasks</code>&ensp;·&ensp;<code>6 Platforms</code>&ensp;·&ensp;<code>CC BY-NC 4.0</code>
+  <code>C++17</code>&ensp;·&ensp;<code>CMake ≥ 3.14</code>&ensp;·&ensp;<code>7 Backends</code>&ensp;·&ensp;<code>7 Tasks</code>&ensp;·&ensp;<code>6 Platforms</code>&ensp;·&ensp;<code>Apache-2.0</code>
 </p>
 
 <p align="center">
-  <a href="docs/architecture.md">&#x1F3D7;&#xFE0F; Architecture</a>&ensp;|&ensp;<a href="docs/build_readme.md">&#x1F528; Build Guide</a>&ensp;|&ensp;<a href="docs/project_strategy_and_roadmap.md">&#x1F5FA;&#xFE0F; Roadmap</a>&ensp;|&ensp;<a href="docs/android/object_detection.md">&#x1F4F2; Android</a>
+  <a href="docs/architecture.md">&#x1F3D7;&#xFE0F; Architecture</a>&ensp;|&ensp;<a href="docs/build_readme.md">&#x1F528; Build Guide</a>&ensp;|&ensp;<a href="docs/android/object_detection.md">&#x1F4F2; Android</a>
 </p>
 
 ---
@@ -69,9 +69,9 @@ EdgeX-Infer unifies heterogeneous AI chip runtimes behind a **single task-level 
 | Object Detection | `DetectionResult` &#x2192; bounding boxes | &#x2705; |
 | Classification | `ClassificationResult` &#x2192; top-K classes | &#x2705; |
 | Semantic Segmentation | `SegmentationResult` &#x2192; pixel mask | &#x2705; |
-| Instance Segmentation | `InstanceSegResult` &#x2192; instance masks | &#x1F527; |
-| Object Tracking | `TrackingResult` &#x2192; tracked objects | &#x1F527; |
-| OCR | `OCRResult` &#x2192; text blocks | &#x1F527; |
+| Instance Segmentation | `InstanceSegResult` &#x2192; instance masks | &#x2705; CPU |
+| Object Tracking | `TrackingResult` &#x2192; tracked objects | &#x2705; CPU |
+| OCR | `OCRResult` &#x2192; text blocks | &#x2705; CPU |
 | Foundation Models | SAM / DINO / VGGT | &#x1F527; |
 
 ```cpp
@@ -105,10 +105,40 @@ cmake .. -DEDGEX_BUILD_EXAMPLES=ON
 cmake --build . -j$(nproc)
 
 # Run detection
-./examples/demo_detection yolov8n.onnx test.jpg
+./examples/demo_detection \
+  ../models/detection/yolov8n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolov8n/cpu/bus_result.jpg
 
 # Run full pipeline (detection + classification + segmentation)
-./examples/demo_pipeline yolov8n.onnx mobilenetv2.onnx deeplabv3.onnx test.jpg output/
+./examples/demo_pipeline \
+  ../models/detection/yolov8n/model.onnx \
+  ../models/classification/mobilenetv2/model.onnx \
+  ../models/segmentation/deeplabv3/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/pipeline/cpu/
+
+# Run instance segmentation
+./examples/demo_instance_segmentation \
+  ../models/instance_segmentation/yolov8n_seg/model.onnx \
+  ../testdata/instance_segmentation/bus.jpg \
+  ../artifacts/instance_segmentation/yolov8n_seg/cpu/bus_result.jpg \
+  ../models/instance_segmentation/yolov8n_seg/labels.txt
+
+# Run OCR
+./examples/demo_ocr \
+  ../models/ocr/ppocrv3_crnn_en/det.onnx \
+  ../models/ocr/ppocrv3_crnn_en/rec.onnx \
+  ../testdata/ocr/ppocrv3_crnn_en/gsoc.jpg \
+  ../models/ocr/ppocrv3_crnn_en/charset.txt \
+  ../artifacts/ocr/ppocrv3_crnn_en/cpu/gsoc_result.jpg
+
+# Run tracking with ByteTrack, BoT-SORT, or OC-SORT
+./examples/demo_tracking \
+  ../models/detection/yolov8n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/tracking/yolov8n/cpu/bus_bytetrack.jpg \
+  none bytetrack cpu repeat=5
 ```
 
 <details>
@@ -166,6 +196,72 @@ edgex-infer/
 └── docs/               # Architecture, build guide, roadmap
 ```
 
+## Model And Data Layout
+
+Models, test inputs, and generated outputs are separated so every task follows
+the same contract:
+
+```text
+models/<task>/<model>/                 # local model cache, large files ignored
+testdata/<task>/<model>/               # small smoke-test inputs
+artifacts/<task>/<model>/<backend>/    # generated results and reports
+manifests/models/<task>/<model>.yaml   # paths, sha256, preprocessing, postprocess
+```
+
+Current CPU smoke assets:
+
+| Task | Model Cache | Test Input | Output |
+|:-----|:------------|:-----------|:-------|
+| Detection | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/detection/yolov8n/cpu/` |
+| Tracking | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/tracking/yolov8n/cpu/` |
+| Classification | `models/classification/mobilenetv2/model.onnx` | `testdata/classification/test_input.jpg` | `artifacts/classification/mobilenetv2/cpu/` |
+| Segmentation | `models/segmentation/deeplabv3/model.onnx` | `testdata/segmentation/test_input.jpg` | `artifacts/segmentation/deeplabv3/cpu/` |
+| Instance Segmentation | `models/instance_segmentation/yolov8n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` | `artifacts/instance_segmentation/yolov8n_seg/cpu/` |
+| OCR | `models/ocr/ppocrv3_crnn_en/` | `testdata/ocr/ppocrv3_crnn_en/` | `artifacts/ocr/ppocrv3_crnn_en/cpu/` |
+
+`models/` and generated `artifacts/` are local cache/output directories and are
+ignored by git. Commit manifests and small `testdata/` files instead.
+
+## Model Latency Benchmark
+
+Model latency is maintained as an executable benchmark workflow.
+
+```bash
+# Inspect generated demo commands
+python tools/bench/run_benchmark.py \
+  --profile-id cpu_opencv_dnn_local \
+  --dry-run
+
+# Run one model benchmark
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolov8n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+
+# Run one tracking algorithm benchmark
+python tools/bench/run_benchmark.py \
+  --task tracking \
+  --model yolov8n \
+  --algorithm bytetrack \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 1 \
+  --samples 3
+
+# Run every registered model for one backend profile
+python tools/bench/run_benchmark.py \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+```
+
+The runner records `Task::Process()` latency, generates raw reports under
+`artifacts/benchmarks/`, updates `manifests/benchmarks/latency.json`, and
+refreshes the readable matrix at `docs/benchmarks/latency_matrix.md`.
+
+Full instructions are in `tools/bench/README.md`.
+
 ## &#x1F5FA;&#xFE0F; Roadmap
 
 | Milestone | Target | Key Deliverables |
@@ -173,8 +269,6 @@ edgex-infer/
 | **M1** &#x2014; Infrastructure | Week 1-4 | TensorRT backend, benchmark framework |
 | **M2** &#x2014; Real delivery | Week 5-8 | RKNN backend, conversion pipeline |
 | **M3** &#x2014; Release ready | Week 9-12 | Validation chain, v1.0 release gate |
-
-See [full roadmap &#x2192;](docs/project_strategy_and_roadmap.md)
 
 ## &#x1F310; EdgeX Ecosystem
 
@@ -193,9 +287,9 @@ See [full roadmap &#x2192;](docs/project_strategy_and_roadmap.md)
 |:----|:------------|
 | [&#x1F3D7;&#xFE0F; Architecture](docs/architecture.md) | Module responsibilities, data flow, design contracts |
 | [&#x1F528; Build Guide](docs/build_readme.md) | Build, test, deploy across all platforms |
-| [&#x1F5FA;&#xFE0F; Strategy & Roadmap](docs/project_strategy_and_roadmap.md) | Positioning, commercialization, 12-week plan |
+| [Benchmarks](docs/benchmarks/latency_matrix.md) | Latency matrix by algorithm, model, backend, and hardware |
 | [&#x1F4F2; Android Detection](docs/android/object_detection.md) | End-to-end Android integration guide |
 
 ## &#x1F4C4; License
 
-This project is licensed under [CC BY-NC 4.0](LICENSE). Evaluating transition to Apache-2.0 for the core framework — see [roadmap](docs/project_strategy_and_roadmap.md#7-开源策略建议) for details.
+This project is licensed under the [Apache License 2.0](LICENSE).

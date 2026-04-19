@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "units": {
+    "latency_ms": "milliseconds",
+    "throughput_fps": "frames per second"
+  },
+  "method": {
+    "scope": "Task Process() latency including preprocess, backend inference, and postprocess.",
+    "recommended_warmup_runs": 5,
+    "recommended_sample_runs": 50,
+    "notes": "Smoke entries may use fewer samples and must state that in notes."
+  },
+  "backend_profiles": [
+    {
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "status": "active"
+    },
+    {
+      "profile_id": "openvino_intel",
+      "backend": "openvino",
+      "hardware": "intel_cpu_or_igpu",
+      "runtime": "openvino",
+      "precision": "fp32_or_int8",
+      "status": "planned"
+    },
+    {
+      "profile_id": "nvidia_tensorrt",
+      "backend": "nvidia",
+      "hardware": "nvidia_gpu_or_jetson",
+      "runtime": "tensorrt_or_cuda",
+      "precision": "fp16_or_int8",
+      "status": "planned"
+    },
+    {
+      "profile_id": "rockchip_rknn",
+      "backend": "rockchip",
+      "hardware": "rk3588_or_rk3576",
+      "runtime": "rknn",
+      "precision": "int8_or_fp16",
+      "status": "planned"
+    },
+    {
+      "profile_id": "qualcomm_qnn",
+      "backend": "qualcomm",
+      "hardware": "snapdragon",
+      "runtime": "qnn_or_snpe",
+      "precision": "int8_or_fp16",
+      "status": "planned"
+    },
+    {
+      "profile_id": "horizon_bpu",
+      "backend": "horizon",
+      "hardware": "j5_or_j6",
+      "runtime": "horizon_bpu",
+      "precision": "int8",
+      "status": "planned"
+    },
+    {
+      "profile_id": "blacksesame_bst",
+      "backend": "blacksesame",
+      "hardware": "a1000",
+      "runtime": "black_sesame_runtime",
+      "precision": "int8",
+      "status": "planned"
+    }
+  ],
+  "targets": [
+    {
+      "task": "detection",
+      "model": "yolov8n",
+      "manifest": "manifests/models/detection/yolov8n.yaml"
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "bytetrack",
+      "manifest": "manifests/models/tracking/yolov8n.yaml",
+      "repeat": 5
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "botsort",
+      "manifest": "manifests/models/tracking/yolov8n.yaml",
+      "repeat": 5
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "ocsort",
+      "manifest": "manifests/models/tracking/yolov8n.yaml",
+      "repeat": 5
+    },
+    {
+      "task": "classification",
+      "model": "mobilenetv2",
+      "manifest": "manifests/models/classification/mobilenetv2.yaml"
+    },
+    {
+      "task": "segmentation",
+      "model": "deeplabv3",
+      "manifest": "manifests/models/segmentation/deeplabv3.yaml"
+    },
+    {
+      "task": "instance_segmentation",
+      "model": "yolov8n_seg",
+      "manifest": "manifests/models/instance_segmentation/yolov8n_seg.yaml"
+    },
+    {
+      "task": "ocr",
+      "model": "ppocrv3_crnn_en",
+      "manifest": "manifests/models/ocr/ppocrv3_crnn_en.yaml"
+    }
+  ],
+  "measurements": [
+    {
+      "task": "classification",
+      "model": "mobilenetv2",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 2,
+      "warmup": 1,
+      "latency_ms": {
+        "mean": 16.04205,
+        "p50": 16.04205,
+        "p90": 17.46433,
+        "p95": 17.642115,
+        "p99": 17.784343,
+        "min": 14.2642,
+        "max": 17.8199
+      },
+      "throughput_fps": 62.336172746001914,
+      "date": "2026-04-19",
+      "commit": "8e5a7fd",
+      "command": "D:\\WXL_Projects\\edgex-infer\\build\\examples\\demo_classification.exe models\\classification\\mobilenetv2\\model.onnx testdata\\classification\\test_input.jpg cpu",
+      "report": "artifacts/benchmarks/classification/mobilenetv2/cpu/20260419_190711/report.json",
+      "notes": "runner smoke verification"
+    },
+    {
+      "task": "detection",
+      "model": "yolov8n",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 1,
+      "warmup": 0,
+      "latency_ms": {
+        "mean": 268.31,
+        "p50": 268.31
+      },
+      "date": "2026-04-19",
+      "commit": "working-tree",
+      "command": "build/examples/demo_detection.exe models/detection/yolov8n/model.onnx testdata/detection/bus.jpg <tmp>/det.jpg",
+      "notes": "single-run local CPU smoke; not release benchmark"
+    },
+    {
+      "task": "instance_segmentation",
+      "model": "yolov8n_seg",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 1,
+      "warmup": 0,
+      "latency_ms": {
+        "mean": 478.857,
+        "p50": 478.857
+      },
+      "date": "2026-04-19",
+      "commit": "working-tree",
+      "command": "build/examples/demo_instance_segmentation.exe models/instance_segmentation/yolov8n_seg/model.onnx testdata/instance_segmentation/bus.jpg <tmp>/inst.jpg models/instance_segmentation/yolov8n_seg/labels.txt",
+      "notes": "single-run local CPU smoke; not release benchmark"
+    },
+    {
+      "task": "ocr",
+      "model": "ppocrv3_crnn_en",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 1,
+      "warmup": 0,
+      "latency_ms": {
+        "mean": 331.619,
+        "p50": 331.619
+      },
+      "date": "2026-04-19",
+      "commit": "working-tree",
+      "command": "build/examples/demo_ocr.exe models/ocr/ppocrv3_crnn_en/det.onnx models/ocr/ppocrv3_crnn_en/rec.onnx testdata/ocr/ppocrv3_crnn_en/gsoc.jpg models/ocr/ppocrv3_crnn_en/charset.txt <tmp>/ocr.jpg",
+      "notes": "single-run local CPU smoke; not release benchmark"
+    },
+    {
+      "task": "segmentation",
+      "model": "deeplabv3",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 1,
+      "warmup": 0,
+      "latency_ms": {
+        "mean": 263.959,
+        "p50": 263.959
+      },
+      "date": "2026-04-19",
+      "commit": "working-tree",
+      "command": "build/examples/demo_segmentation.exe models/segmentation/deeplabv3/model.onnx testdata/segmentation/test_input.jpg <tmp>/seg.jpg",
+      "notes": "single-run local CPU smoke; not release benchmark"
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "botsort",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 5,
+      "warmup": 1,
+      "latency_ms": {
+        "mean": 308.2774,
+        "p50": 293.787,
+        "p90": 346.8316,
+        "p95": 348.5148,
+        "p99": 349.86136,
+        "min": 271.144,
+        "max": 350.198,
+        "stddev": 31.73409099123527
+      },
+      "throughput_fps": 3.2438316918463697,
+      "date": "2026-04-19",
+      "commit": "8e5a7fd",
+      "command": "D:\\WXL_Projects\\edgex-infer\\build-mingw\\examples\\demo_tracking.exe models\\detection\\yolov8n\\model.onnx testdata\\detection\\bus.jpg D:\\WXL_Projects\\edgex-infer\\artifacts\\benchmarks\\tracking\\yolov8n\\botsort\\cpu\\20260419_195228\\tracking_botsort_output.jpg none botsort cpu repeat=5",
+      "report": "artifacts/benchmarks/tracking/yolov8n/botsort/cpu/20260419_195228/report.json",
+      "notes": "tracking smoke benchmark; image repeat=5; MinGW OpenCV DNN CPU"
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "bytetrack",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 5,
+      "warmup": 1,
+      "latency_ms": {
+        "mean": 274.996,
+        "p50": 275.145,
+        "p90": 277.7892,
+        "p95": 278.5856,
+        "p99": 279.22272000000004,
+        "min": 272.272,
+        "max": 279.382,
+        "stddev": 2.519873568256949
+      },
+      "throughput_fps": 3.6364165296949778,
+      "date": "2026-04-19",
+      "commit": "8e5a7fd",
+      "command": "D:\\WXL_Projects\\edgex-infer\\build-mingw\\examples\\demo_tracking.exe models\\detection\\yolov8n\\model.onnx testdata\\detection\\bus.jpg D:\\WXL_Projects\\edgex-infer\\artifacts\\benchmarks\\tracking\\yolov8n\\bytetrack\\cpu\\20260419_195218\\tracking_bytetrack_output.jpg none bytetrack cpu repeat=5",
+      "report": "artifacts/benchmarks/tracking/yolov8n/bytetrack/cpu/20260419_195218/report.json",
+      "notes": "tracking smoke benchmark; image repeat=5; MinGW OpenCV DNN CPU"
+    },
+    {
+      "task": "tracking",
+      "model": "yolov8n",
+      "algorithm": "ocsort",
+      "profile_id": "cpu_opencv_dnn_local",
+      "backend": "cpu",
+      "hardware": "local_windows_cpu",
+      "runtime": "opencv_dnn",
+      "precision": "fp32",
+      "samples": 5,
+      "warmup": 1,
+      "latency_ms": {
+        "mean": 335.608,
+        "p50": 337.327,
+        "p90": 345.58979999999997,
+        "p95": 347.28340000000003,
+        "p99": 348.63827999999995,
+        "min": 325.181,
+        "max": 348.977,
+        "stddev": 9.009540454429404
+      },
+      "throughput_fps": 2.979666754070225,
+      "date": "2026-04-19",
+      "commit": "8e5a7fd",
+      "command": "D:\\WXL_Projects\\edgex-infer\\build-mingw\\examples\\demo_tracking.exe models\\detection\\yolov8n\\model.onnx testdata\\detection\\bus.jpg D:\\WXL_Projects\\edgex-infer\\artifacts\\benchmarks\\tracking\\yolov8n\\ocsort\\cpu\\20260419_195239\\tracking_ocsort_output.jpg none ocsort cpu repeat=5",
+      "report": "artifacts/benchmarks/tracking/yolov8n/ocsort/cpu/20260419_195239/report.json",
+      "notes": "tracking smoke benchmark; image repeat=5; MinGW OpenCV DNN CPU"
+    }
+  ]
+}

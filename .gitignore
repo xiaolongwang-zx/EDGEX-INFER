@@ -23,7 +23,7 @@ Thumbs.db
 *.dll
 *.exe
 
-# Models (large files)
+# Model cache (large files)
 models/
 *.onnx
 *.tflite
@@ -33,8 +33,20 @@ models/
 *.plan
 *.pt
 
-# Results
+# Runtime outputs
+output/
+artifacts/*
+!artifacts/README.md
 results/
+
+# Internal docs (not for public release)
+docs/project_strategy_and_roadmap.md
+
+# Test video (too large for repo)
+testdata/tracking/*.mp4
+
+# Claude Code local settings
+.claude/
 
 # Gradle
 .gradle/

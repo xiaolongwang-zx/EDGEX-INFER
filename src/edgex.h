@@ -30,10 +30,10 @@
 #include "task/detection/detection.h"
 #include "task/classification/classification.h"
 #include "task/segmentation/segmentation.h"
+#include "task/tracking/tracking.h"
+#include "task/ocr/ocr.h"
 
 // Tasks — reserved (header-only, no runtime implementation yet)
-// #include "task/tracking/tracking.h"
-// #include "task/ocr/ocr.h"
 // #include "task/foundation/foundation.h"
 // #include "task/llm/llm.h"
 

@@ -146,3 +146,29 @@ TEST(SegmentationResult, StructLayout) {
     EXPECT_EQ(result.mask.rows, 10);
     EXPECT_EQ(result.num_classes, 21);
 }
+
+TEST(InstanceSegmentationResult, StructLayout) {
+    InstanceSegResult result;
+    EXPECT_TRUE(result.instances.empty());
+    EXPECT_FLOAT_EQ(result.latency_ms, 0.0f);
+
+    InstanceInfo instance;
+    instance.instance_id = 7;
+    instance.class_id = 5;
+    instance.score = 0.85f;
+    instance.label = "bus";
+    instance.mask = cv::Mat(8, 8, CV_8UC1, cv::Scalar(255));
+    result.instances.push_back(instance);
+
+    ASSERT_EQ(result.instances.size(), 1u);
+    EXPECT_EQ(result.instances[0].instance_id, 7);
+    EXPECT_EQ(result.instances[0].class_id, 5);
+    EXPECT_EQ(result.instances[0].label, "bus");
+    EXPECT_EQ(cv::countNonZero(result.instances[0].mask), 64);
+}
+
+TEST(InstanceSegmentationTask, Registered) {
+    auto task = CreateTask(TaskType::kInstanceSegmentation);
+    ASSERT_NE(task, nullptr);
+    EXPECT_EQ(task->Type(), TaskType::kInstanceSegmentation);
+}

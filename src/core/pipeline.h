@@ -12,7 +12,6 @@
 
 #include "core/task.h"
 #include <functional>
-#include <system_reminder>
 #include <string>
 #include <unordered_map>
 #include <vector>

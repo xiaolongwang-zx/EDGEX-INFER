@@ -66,10 +66,23 @@ add_executable(test_segmentation
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/task_factory.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/backend/cpu/cpu_engine.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/task/segmentation/segmentation_task.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/task/segmentation/instance_segmentation_task.cpp
 )
 target_include_directories(test_segmentation PRIVATE ${EDGEX_INCLUDE_DIR})
 target_link_libraries(test_segmentation GTest::gtest_main ${OpenCV_LIBS})
 add_test(NAME Segmentation COMMAND test_segmentation)
+
+# Test: OCR post-process and registration
+add_executable(test_ocr
+    test_ocr_task.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/backend_registry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/core/task_factory.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/backend/cpu/cpu_engine.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/task/ocr/ocr_task.cpp
+)
+target_include_directories(test_ocr PRIVATE ${EDGEX_INCLUDE_DIR})
+target_link_libraries(test_ocr GTest::gtest_main ${OpenCV_LIBS})
+add_test(NAME OCR COMMAND test_ocr)
 
 # Test: pipeline scheduler
 add_executable(test_pipeline

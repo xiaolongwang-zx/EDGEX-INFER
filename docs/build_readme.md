@@ -1,178 +1,219 @@
-# EdgeX-Infer 编译与验证指南
+# EdgeX-Infer Build And Verification Guide
 
-## 环境要求
+This guide covers local builds, test execution, and CPU smoke verification with
+the unified model/data layout.
 
-| 依赖 | 版本 | 用途 |
-|------|------|------|
-| CMake | >= 3.14 | C++ 构建 |
-| C++17 编译器 | GCC 7+ / Clang 5+ / MSVC 2017+ | 核心库编译 |
-| OpenCV | >= 4.0 | 图像处理 + DNN 推理 |
+## Requirements
 
-Android 额外需要：Android Studio + NDK r21e+ + OpenCV Android SDK 4.x
+| Dependency | Version | Purpose |
+|:-----------|:--------|:--------|
+| CMake | >= 3.14 | C++ build |
+| C++ compiler | C++17 capable | Core library and examples |
+| OpenCV | >= 4.0 with DNN | Image processing and CPU inference |
+| GTest | fetched by CMake when tests are enabled | Unit tests |
 
----
+On Windows with MSYS2/MinGW, make sure `C:\msys64\mingw64\bin` is in `PATH`
+before building or running examples.
 
-## 统一编译入口
+## Build
 
 ```bash
-./build.sh <command> [options]
+mkdir build
+cd build
+cmake .. -DEDGEX_BUILD_EXAMPLES=ON -DEDGEX_BUILD_TESTS=ON
+cmake --build .
 ```
 
-| 命令 | 说明 |
-|------|------|
-| `cpp` | 编译 C++ 核心库 + 示例 |
-| `test` | 编译并运行 C++ 单元测试 |
-| `android` | 编译 Android 库 (.aar) |
-| `android-test` | 运行 Android 设备测试 |
-| `android-app` | 编译安装示例 App |
-| `linux` | 嵌入式 Linux 交叉编译 |
-| `qnx` | QNX 车载系统编译 |
-| `linux-x86` | Linux x86_64 桌面编译 |
-| `windows` | Windows MSVC 编译 |
-| `clean` | 清理所有构建产物 |
+Build outputs include:
 
----
+- `libedgex_core`
+- `demo_detection`
+- `demo_classification`
+- `demo_segmentation`
+- `demo_instance_segmentation`
+- `demo_ocr`
+- `demo_pipeline`
+- `demo_pipeline_mt`
 
-## 1. 本机编译 + 验证（Windows/Linux/macOS）
+## Model And Data Layout
 
-```bash
-# 一键完成（Windows MSYS2 环境）
-bash tools/setup_and_verify.sh all
+All task assets use the same layout:
 
-# 或手动
-mkdir build && cd build
-cmake .. -DEDGEX_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build . -j4
+```text
+models/<task>/<model>/                 # local model cache, ignored by git
+testdata/<task>/<model>/               # small smoke-test inputs
+artifacts/<task>/<model>/<backend>/    # generated outputs, ignored by git
+manifests/models/<task>/<model>.yaml   # model metadata and task parameters
 ```
 
-编译产物：
-- `libedgex_core` — 核心库（含 CPU 后端 + 所有任务实现）
-- `demo_detection` / `demo_classification` / `demo_segmentation` / `demo_pipeline`
+Current CPU smoke assets:
 
-运行验证：
+| Task | Manifest | Model | Test Input |
+|:-----|:---------|:------|:-----------|
+| Detection | `manifests/models/detection/yolov8n.yaml` | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` |
+| Classification | `manifests/models/classification/mobilenetv2.yaml` | `models/classification/mobilenetv2/model.onnx` | `testdata/classification/test_input.jpg` |
+| Segmentation | `manifests/models/segmentation/deeplabv3.yaml` | `models/segmentation/deeplabv3/model.onnx` | `testdata/segmentation/test_input.jpg` |
+| Instance Segmentation | `manifests/models/instance_segmentation/yolov8n_seg.yaml` | `models/instance_segmentation/yolov8n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` |
+| OCR | `manifests/models/ocr/ppocrv3_crnn_en.yaml` | `models/ocr/ppocrv3_crnn_en/` | `testdata/ocr/ppocrv3_crnn_en/` |
+
+## CPU Smoke Verification
+
+Run commands from the `build/` directory.
+
+### Detection
 
 ```bash
-# 仅检测
-./examples/demo_pipeline yolov8n.onnx none none test.jpg output/ cpu
-
-# 全部任务（检测+分类+分割，直接输出可视化图片）
-./examples/demo_pipeline yolov8n.onnx mobilenetv2.onnx deeplabv3.onnx test.jpg output/ cpu
+./examples/demo_detection \
+  ../models/detection/yolov8n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolov8n/cpu/bus_result.jpg
 ```
 
-输出文件：`vis_detection.jpg` / `vis_classification.jpg` / `vis_segmentation.jpg` / `dashboard.jpg`
-
----
-
-## 2. C++ 单元测试
+### Classification
 
 ```bash
+./examples/demo_classification \
+  ../models/classification/mobilenetv2/model.onnx \
+  ../testdata/classification/test_input.jpg \
+  cpu
+```
+
+### Segmentation
+
+```bash
+./examples/demo_segmentation \
+  ../models/segmentation/deeplabv3/model.onnx \
+  ../testdata/segmentation/test_input.jpg \
+  ../artifacts/segmentation/deeplabv3/cpu/test_input_result.jpg
+```
+
+### Instance Segmentation
+
+```bash
+./examples/demo_instance_segmentation \
+  ../models/instance_segmentation/yolov8n_seg/model.onnx \
+  ../testdata/instance_segmentation/bus.jpg \
+  ../artifacts/instance_segmentation/yolov8n_seg/cpu/bus_result.jpg \
+  ../models/instance_segmentation/yolov8n_seg/labels.txt
+```
+
+### OCR
+
+```bash
+./examples/demo_ocr \
+  ../models/ocr/ppocrv3_crnn_en/det.onnx \
+  ../models/ocr/ppocrv3_crnn_en/rec.onnx \
+  ../testdata/ocr/ppocrv3_crnn_en/gsoc.jpg \
+  ../models/ocr/ppocrv3_crnn_en/charset.txt \
+  ../artifacts/ocr/ppocrv3_crnn_en/cpu/gsoc_result.jpg
+```
+
+### Pipeline
+
+```bash
+./examples/demo_pipeline \
+  ../models/detection/yolov8n/model.onnx \
+  ../models/classification/mobilenetv2/model.onnx \
+  ../models/segmentation/deeplabv3/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/pipeline/cpu/
+```
+
+## Tests
+
+```bash
+ctest --test-dir build --output-on-failure --timeout 30
+```
+
+Current suites:
+
+| Suite | Coverage |
+|:------|:---------|
+| ImageUtils | Letterbox, NMS, layout helpers |
+| BackendRegistry | backend registration and factory |
+| Detection | YOLOv8 post-process |
+| Classification | softmax and top-k |
+| Segmentation | argmax mask post-process and instance task registration |
+| OCR | OCR task registration and CTC decode behavior |
+| Pipeline | scheduler behavior |
+
+## Model Latency Benchmark
+
+Latency benchmark uses the C++ demo binaries under `build/examples/`.
+Build examples first, then run the benchmark runner from the repository root.
+
+The measured latency is `Task::Process()` latency:
+
+```text
+preprocess + backend inference + postprocess
+```
+
+Inspect commands without running inference:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --profile-id cpu_opencv_dnn_local \
+  --dry-run
+```
+
+Run one model:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolov8n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "cpu release benchmark"
+```
+
+Run all registered benchmark targets for one backend:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+```
+
+The runner writes raw reports under:
+
+```text
+artifacts/benchmarks/<task>/<model>/<backend>/<timestamp>/report.json
+```
+
+It also updates:
+
+```text
+manifests/benchmarks/latency.json
+docs/benchmarks/latency_matrix.md
+```
+
+Use `--no-update-registry` when you want only raw reports. Use
+`tools/bench/latency_registry.py add` to import measurements collected on
+external hardware.
+
+See `tools/bench/README.md` for the full benchmark workflow.
+
+## Other Build Entrypoints
+
+```bash
+./build.sh cpp
 ./build.sh test
-```
-
-| 测试套件 | 验证内容 |
-|----------|---------|
-| ImageUtils | Letterbox、NMS、HWC2CHW、归一化 |
-| BackendRegistry | 后端注册/创建、单例、工厂函数 |
-| Detection | YOLOv8 后处理、置信度过滤、NMS 去重 |
-| Classification | Softmax、Top-K、标签映射 |
-| Segmentation | Argmax 掩码、多区域、尺寸还原 |
-
----
-
-## 3. Android
-
-```bash
-# 编译库
 ./build.sh android --opencv-android /path/to/OpenCV-android-sdk
-
-# 设备测试
-./build.sh android-test --opencv-android /path/to/OpenCV-android-sdk
-
-# 安装示例 App
-./build.sh android-app --opencv-android /path/to/OpenCV-android-sdk
+./build.sh linux --chip generic-aarch64 --opencv /path/to/opencv-aarch64
+./build.sh windows
 ```
 
-模型放入 `platform/android/examples/src/main/assets/models/`。
+Android demo models should be copied into
+`platform/android/examples/src/main/assets/models/` for packaging.
 
----
+## Troubleshooting
 
-## 4. 嵌入式 Linux（交叉编译）
-
-```bash
-# Rockchip RK3588
-./build.sh linux --chip rk3588 --opencv /opt/opencv-aarch64 --sdk /opt/rknn
-
-# NVIDIA Jetson
-./build.sh linux --chip jetson --opencv /opt/opencv-jetson
-
-# Horizon J5
-./build.sh linux --chip horizon --opencv /opt/opencv-aarch64 --sdk /opt/horizon/j5_sdk
-
-# 通用 AArch64 (CPU only)
-./build.sh linux --chip generic-aarch64 --opencv /opt/opencv-aarch64
-```
-
-可用工具链：`aarch64-linux-gnu` / `armhf` / `rockchip-rk3588` / `nvidia-jetson` / `horizon-j5`
-
----
-
-## 5. 一键上板部署验证
-
-```bash
-./tools/deploy_and_verify.sh --chip rk3588 --host root@192.168.1.100 \
-    --opencv /opt/opencv-aarch64 --sdk /opt/rknn
-```
-
-流程（纯 C++）：
-```
-交叉编译 → 推送 binary+models → 板端 C++ 推理+可视化 → scp 拉取 jpg → 本机查看
-```
-
-输出在 `results/<chip>-<timestamp>/` 下：
-- `dashboard.jpg` — 2x2 合成图（检测/分类/分割）
-- `vis_detection.jpg` / `vis_classification.jpg` / `vis_segmentation.jpg`
-
----
-
-## 6. QNX / Windows / Linux-x86
-
-```bash
-# QNX（需先 source qnxsdp-env.sh）
-./build.sh qnx --opencv /opt/opencv-qnx
-
-# Windows
-platform\windows\scripts\build.bat --opencv C:\opencv\build
-
-# Linux x86 + Python binding
-./build.sh linux-x86 --python
-```
-
----
-
-## 验证清单
-
-| # | 验证项 | 命令 | 通过标准 |
-|---|--------|------|---------|
-| 1 | C++ 编译 | `./build.sh cpp` | 无编译错误 |
-| 2 | 单元测试 | `./build.sh test` | 全部 PASS |
-| 3 | CPU 端到端 | `demo_pipeline ... cpu` | 输出可视化 jpg |
-| 4 | Android 编译 | `./build.sh android ...` | 生成 .aar |
-| 5 | Android 测试 | `./build.sh android-test ...` | 全部 PASS |
-| 6 | 嵌入式编译 | `./build.sh linux --chip ...` | 生成 libedgex.so |
-| 7 | 上板验证 | `deploy_and_verify.sh ...` | 拉回 dashboard.jpg |
-
----
-
-## 常见问题
-
-**CMake 找不到 OpenCV？** 指定路径：`./build.sh cpp --opencv /path/to/opencv/build`
-
-**Android NDK 找不到？** `./build.sh android --opencv-android ... --ndk /path/to/ndk`
-
-**GTest 下载超时？** 手动下载 googletest v1.14.0 后：`cmake .. -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest`
-
-**QNX 报 QNX_HOST 未设置？** 先 `source /opt/qnx710/qnxsdp-env.sh`
-
-**嵌入式 Linux 找不到 OpenCV？** 需先为目标平台交叉编译 OpenCV
-
-**demo_pipeline 某个任务 Init failed？** 模型格式与任务不匹配，用 `none` 跳过：`demo_pipeline yolov8n.onnx none none ...`
+- OpenCV not found: pass `--opencv /path/to/opencv/build` or set `OpenCV_DIR`.
+- GTest download timeout: configure with
+  `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest`.
+- A task fails to initialize: check that the model path matches the task type.
+- Windows MinGW compile exits without diagnostics: ensure
+  `C:\msys64\mingw64\bin` is in `PATH` so GCC can find its runtime DLLs.
