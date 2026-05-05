@@ -40,6 +40,42 @@ python tools/bench/run_benchmark.py \
   --notes "release benchmark"
 ```
 
+Run the newer CPU YOLO detection targets:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo11n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLO11 CPU release benchmark"
+
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo26n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLO26 CPU release benchmark"
+```
+
+Run the YOLOE instance segmentation target:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task instance_segmentation \
+  --model yoloe_26n_seg \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLOE CPU release benchmark"
+```
+
+`yoloe_26n_seg` uses a COCO80-fused raw-head ONNX export for the CPU/OpenCV DNN
+profile. The fused graph removes the YOLOE contrastive `Exp` path, and raw-head
+output avoids OpenCV DNN TopK/Gather mismatches in the end-to-end export.
+
 Run every benchmark target for a backend profile:
 
 ```bash

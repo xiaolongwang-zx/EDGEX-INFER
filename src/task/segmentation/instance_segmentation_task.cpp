@@ -1,6 +1,15 @@
 /**
  * @file instance_segmentation_task.cpp
- * @brief YOLOv8 instance segmentation task implementation.
+ * @brief Ultralytics YOLO 实例分割任务实现。
+ *
+ * 支持 YOLOv8 segmentation、YOLOE/YOLO26 end-to-end segmentation，以及
+ * YOLOE fused raw-head segmentation 输出。任务包含 letterbox 预处理、
+ * OpenCV DNN 后端推理、检测框解码、mask prototype 合成和结果可视化数据生成。
+ *
+ * @author xiaolong.wang
+ * @contact wechat: wxl-tx | email: xiaolong.wang.tech@gmail.com
+ * @note 作者简介：EdgeX-Infer 项目开发者，负责模型后处理、后端集成与
+ *       benchmark 工具链维护。
  */
 #include "core/task.h"
 #include "core/task_registry.h"
@@ -30,6 +39,11 @@ struct InstanceCandidate {
     std::vector<float> coeffs;
 };
 
+/**
+ * @brief 计算 Sigmoid 激活值。
+ * @param x 输入标量。
+ * @return Sigmoid(x) 的结果。
+ */
 float Sigmoid(float x) {
     if (x >= 0.0f) {
         float z = std::exp(-x);
@@ -39,10 +53,24 @@ float Sigmoid(float x) {
     return z / (1.0f + z);
 }
 
+/**
+ * @brief 从 4D float tensor 中读取一个元素。
+ * @param tensor 输入张量，布局为 [N, C, H, W]。
+ * @param c 通道索引。
+ * @param y 高度方向索引。
+ * @param x 宽度方向索引。
+ * @return 指定位置的 float 值。
+ */
 float Read4D(const cv::Mat& tensor, int c, int y, int x) {
     return tensor.ptr<float>(0, c, y)[x];
 }
 
+/**
+ * @brief 将字符串解析为整数。
+ * @param value 输入字符串。
+ * @param out 解析成功时写入整数结果。
+ * @return 解析成功返回 true；字符串非法返回 false。
+ */
 bool ToInt(const std::string& value, int& out) {
     try {
         size_t pos = 0;
@@ -55,6 +83,12 @@ bool ToInt(const std::string& value, int& out) {
     }
 }
 
+/**
+ * @brief 将字符串解析为浮点数。
+ * @param value 输入字符串。
+ * @param out 解析成功时写入浮点结果。
+ * @return 解析成功返回 true；字符串非法返回 false。
+ */
 bool ToFloat(const std::string& value, float& out) {
     try {
         size_t pos = 0;
@@ -67,6 +101,16 @@ bool ToFloat(const std::string& value, float& out) {
     }
 }
 
+/**
+ * @brief 将检测框裁剪到原始图像范围内。
+ * @param x1 检测框左上角 x 坐标。
+ * @param y1 检测框左上角 y 坐标。
+ * @param x2 检测框右下角 x 坐标。
+ * @param y2 检测框右下角 y 坐标。
+ * @param image_w 原始图像宽度。
+ * @param image_h 原始图像高度。
+ * @return 裁剪后的 OpenCV 矩形，格式为 x、y、width、height。
+ */
 cv::Rect2f ClipBox(float x1, float y1, float x2, float y2,
                    int image_w, int image_h) {
     x1 = std::max(0.0f, std::min(x1, static_cast<float>(image_w)));
@@ -80,6 +124,11 @@ cv::Rect2f ClipBox(float x1, float y1, float x2, float y2,
 
 class InstanceSegmentationTask : public TaskBase {
 public:
+    /**
+     * @brief 初始化实例分割任务，加载推理后端并读取阈值、标签和 mask 配置。
+     * @param config 任务配置，包含模型路径、后端类型、输入尺寸和可选参数。
+     * @return 初始化成功返回 true；后端创建或模型加载失败返回 false。
+     */
     bool Init(const TaskConfig& config) override {
         config_ = config;
         engine_ = CreateEngine(config.engine.backend);
@@ -106,8 +155,18 @@ public:
         return true;
     }
 
+    /**
+     * @brief 返回当前任务类型。
+     * @return TaskType::kInstanceSegmentation。
+     */
     TaskType Type() const override { return TaskType::kInstanceSegmentation; }
 
+    /**
+     * @brief 对输入图像执行一次实例分割推理。
+     * @param input 输入 BGR 图像。
+     * @param result 输出实例分割结果，成功时写入 InstanceSegResult。
+     * @return 推理和后处理成功返回 true；输入为空、后端失败或输出非法返回 false。
+     */
     bool Process(const cv::Mat& input,
                  std::shared_ptr<BaseResult>& result) override {
         if (input.empty()) return false;
@@ -149,13 +208,26 @@ public:
     }
 
 private:
+    /**
+     * @brief 对模型输出执行实例分割后处理。
+     * @param outputs 后端输出张量列表。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param result 输出实例分割结果对象。
+     * @return 后处理成功返回 true；无法识别输出格式时返回 false。
+     */
     bool PostProcess(const std::vector<cv::Mat>& outputs, int orig_w, int orig_h,
                      const LetterboxInfo& lb, InstanceSegResult& result) const {
         int proto_index = FindProtoOutput(outputs);
         if (proto_index < 0) return false;
 
         std::vector<InstanceCandidate> candidates;
-        if (!DecodeStandardYOLOv8Seg(outputs, proto_index, orig_w, orig_h, lb,
+        bool decoded_end_to_end =
+            DecodeEndToEndYOLOSeg(outputs, proto_index, orig_w, orig_h, lb,
+                                  candidates);
+        if (!decoded_end_to_end &&
+            !DecodeStandardYOLOv8Seg(outputs, proto_index, orig_w, orig_h, lb,
                                      candidates)) {
             if (!DecodeRawYOLOv8Seg(outputs, proto_index, orig_w, orig_h, lb,
                                     candidates)) {
@@ -167,6 +239,11 @@ private:
         return true;
     }
 
+    /**
+     * @brief 在输出列表中查找 mask prototype 张量。
+     * @param outputs 后端输出张量列表。
+     * @return prototype 输出索引；未找到时返回 -1。
+     */
     int FindProtoOutput(const std::vector<cv::Mat>& outputs) const {
         int best_index = -1;
         int best_area = 0;
@@ -187,6 +264,93 @@ private:
         return best_index;
     }
 
+    /**
+     * @brief 解析 YOLOE/YOLO26 end-to-end 实例分割输出。
+     * @param outputs 后端输出张量列表。
+     * @param proto_index mask prototype 张量索引。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param candidates 输出实例候选列表。
+     * @return 成功识别并解析该输出格式返回 true；否则返回 false。
+     */
+    bool DecodeEndToEndYOLOSeg(const std::vector<cv::Mat>& outputs,
+                               int proto_index,
+                               int orig_w, int orig_h,
+                               const LetterboxInfo& lb,
+                               std::vector<InstanceCandidate>& candidates) const {
+        const cv::Mat& proto = outputs[proto_index];
+        int mask_channels = proto.size[1];
+
+        int pred_index = -1;
+        bool channels_first = false;
+        int rows = 0;
+        int cols = 0;
+        for (int i = 0; i < static_cast<int>(outputs.size()); ++i) {
+            if (i == proto_index) continue;
+            const auto& out = outputs[i];
+            if (out.dims != 3 || out.size[0] != 1) continue;
+
+            bool cf = out.size[1] < out.size[2];
+            int r = cf ? out.size[2] : out.size[1];
+            int c = cf ? out.size[1] : out.size[2];
+            // Ultralytics YOLOE/YOLO26 end-to-end segmentation exports use
+            // [1, max_det, 6 + mask_channels]:
+            // x1, y1, x2, y2, score, class_id, mask coefficients...
+            if (r <= 1000 && c == 6 + mask_channels) {
+                pred_index = i;
+                channels_first = cf;
+                rows = r;
+                cols = c;
+                break;
+            }
+        }
+        if (pred_index < 0) return false;
+
+        const auto& output = outputs[pred_index];
+        cv::Mat out_2d = output.reshape(1, {output.size[1], output.size[2]});
+        cv::Mat out_rows;
+        if (channels_first) {
+            cv::transpose(out_2d, out_rows);
+        } else {
+            out_rows = out_2d;
+        }
+
+        for (int i = 0; i < rows; ++i) {
+            const float* row = out_rows.ptr<float>(i);
+            float score = row[4];
+            if (score < score_threshold_) continue;
+
+            int class_id = static_cast<int>(std::round(row[5]));
+            if (class_id < 0) continue;
+
+            auto box = ClipBox((row[0] - lb.pad_w) / lb.scale,
+                               (row[1] - lb.pad_h) / lb.scale,
+                               (row[2] - lb.pad_w) / lb.scale,
+                               (row[3] - lb.pad_h) / lb.scale,
+                               orig_w, orig_h);
+            if (box.width <= 1.0f || box.height <= 1.0f) continue;
+
+            InstanceCandidate cand;
+            cand.box = box;
+            cand.score = score;
+            cand.class_id = class_id;
+            cand.coeffs.assign(row + 6, row + cols);
+            candidates.push_back(std::move(cand));
+        }
+        return true;
+    }
+
+    /**
+     * @brief 解析标准 YOLOv8/YOLOE segmentation 聚合输出。
+     * @param outputs 后端输出张量列表。
+     * @param proto_index mask prototype 张量索引。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param candidates 输出实例候选列表。
+     * @return 成功识别并解析该输出格式返回 true；否则返回 false。
+     */
     bool DecodeStandardYOLOv8Seg(const std::vector<cv::Mat>& outputs,
                                  int proto_index,
                                  int orig_w, int orig_h,
@@ -255,6 +419,16 @@ private:
         return true;
     }
 
+    /**
+     * @brief 解析 raw-head YOLO segmentation 输出。
+     * @param outputs 后端输出张量列表。
+     * @param proto_index mask prototype 张量索引。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param candidates 输出实例候选列表。
+     * @return 至少解析到一个 raw detection head 返回 true；否则返回 false。
+     */
     bool DecodeRawYOLOv8Seg(const std::vector<cv::Mat>& outputs,
                             int proto_index,
                             int orig_w, int orig_h,
@@ -326,6 +500,15 @@ private:
         return decoded_any_head;
     }
 
+    /**
+     * @brief 查找与指定检测 head 尺寸匹配的 mask coefficient head。
+     * @param outputs 后端输出张量列表。
+     * @param proto_index mask prototype 张量索引。
+     * @param mask_channels mask coefficient 通道数。
+     * @param feature_h detection head 的特征图高度。
+     * @param feature_w detection head 的特征图宽度。
+     * @return 匹配的 mask head 指针；未找到时返回 nullptr。
+     */
     const cv::Mat* FindMaskHead(const std::vector<cv::Mat>& outputs,
                                 int proto_index, int mask_channels,
                                 int feature_h, int feature_w) const {
@@ -342,6 +525,14 @@ private:
         return nullptr;
     }
 
+    /**
+     * @brief 根据 DFL 分布计算检测框单侧距离。
+     * @param det_head raw detection head 张量，布局为 [1, C, H, W]。
+     * @param side 边索引，0/1/2/3 分别表示 left/top/right/bottom。
+     * @param y 特征图高度方向索引。
+     * @param x 特征图宽度方向索引。
+     * @return 经过 softmax 加权后的单侧距离。
+     */
     float DflDistance(const cv::Mat& det_head, int side, int y, int x) const {
         int start_c = side * reg_bins_;
         float max_val = -std::numeric_limits<float>::infinity();
@@ -359,6 +550,15 @@ private:
         return denom > 0.0f ? numer / denom : 0.0f;
     }
 
+    /**
+     * @brief 对实例候选执行 NMS、合成 mask，并写入最终结果。
+     * @param candidates 实例候选列表。
+     * @param proto mask prototype 张量。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param result 输出实例分割结果对象。
+     */
     void EmitInstances(const std::vector<InstanceCandidate>& candidates,
                        const cv::Mat& proto, int orig_w, int orig_h,
                        const LetterboxInfo& lb,
@@ -393,6 +593,16 @@ private:
         }
     }
 
+    /**
+     * @brief 使用 mask coefficient 和 prototype 合成单个实例 mask。
+     * @param proto mask prototype 张量，布局为 [1, C, H, W]。
+     * @param coeffs 当前实例的 mask coefficient 列表。
+     * @param lb Letterbox 缩放和填充信息。
+     * @param orig_w 原始图像宽度。
+     * @param orig_h 原始图像高度。
+     * @param box 当前实例检测框。
+     * @return 原始图像尺寸的二值 mask，类型为 CV_8UC1。
+     */
     cv::Mat BuildMask(const cv::Mat& proto, const std::vector<float>& coeffs,
                       const LetterboxInfo& lb, int orig_w, int orig_h,
                       const cv::Rect2f& box) const {

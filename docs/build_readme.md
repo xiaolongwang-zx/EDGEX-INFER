@@ -51,9 +51,12 @@ Current CPU smoke assets:
 | Task | Manifest | Model | Test Input |
 |:-----|:---------|:------|:-----------|
 | Detection | `manifests/models/detection/yolov8n.yaml` | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` |
+| Detection | `manifests/models/detection/yolo11n.yaml` | `models/detection/yolo11n/model.onnx` | `testdata/detection/bus.jpg` |
+| Detection | `manifests/models/detection/yolo26n.yaml` | `models/detection/yolo26n/model.onnx` | `testdata/detection/bus.jpg` |
 | Classification | `manifests/models/classification/mobilenetv2.yaml` | `models/classification/mobilenetv2/model.onnx` | `testdata/classification/test_input.jpg` |
 | Segmentation | `manifests/models/segmentation/deeplabv3.yaml` | `models/segmentation/deeplabv3/model.onnx` | `testdata/segmentation/test_input.jpg` |
 | Instance Segmentation | `manifests/models/instance_segmentation/yolov8n_seg.yaml` | `models/instance_segmentation/yolov8n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` |
+| Instance Segmentation | `manifests/models/instance_segmentation/yoloe_26n_seg.yaml` | `models/instance_segmentation/yoloe_26n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` |
 | OCR | `manifests/models/ocr/ppocrv3_crnn_en.yaml` | `models/ocr/ppocrv3_crnn_en/` | `testdata/ocr/ppocrv3_crnn_en/` |
 
 ## CPU Smoke Verification
@@ -67,6 +70,16 @@ Run commands from the `build/` directory.
   ../models/detection/yolov8n/model.onnx \
   ../testdata/detection/bus.jpg \
   ../artifacts/detection/yolov8n/cpu/bus_result.jpg
+
+./examples/demo_detection \
+  ../models/detection/yolo11n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolo11n/cpu/bus_result.jpg
+
+./examples/demo_detection \
+  ../models/detection/yolo26n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolo26n/cpu/bus_result.jpg
 ```
 
 ### Classification
@@ -95,6 +108,12 @@ Run commands from the `build/` directory.
   ../testdata/instance_segmentation/bus.jpg \
   ../artifacts/instance_segmentation/yolov8n_seg/cpu/bus_result.jpg \
   ../models/instance_segmentation/yolov8n_seg/labels.txt
+
+./examples/demo_instance_segmentation \
+  ../models/instance_segmentation/yoloe_26n_seg/model.onnx \
+  ../testdata/instance_segmentation/bus.jpg \
+  ../artifacts/instance_segmentation/yoloe_26n_seg/cpu/bus_result.jpg \
+  ../models/instance_segmentation/yoloe_26n_seg/labels.txt
 ```
 
 ### OCR
@@ -131,7 +150,7 @@ Current suites:
 |:------|:---------|
 | ImageUtils | Letterbox, NMS, layout helpers |
 | BackendRegistry | backend registration and factory |
-| Detection | YOLOv8 post-process |
+| Detection | Ultralytics YOLO center/end-to-end post-process |
 | Classification | softmax and top-k |
 | Segmentation | argmax mask post-process and instance task registration |
 | OCR | OCR task registration and CTC decode behavior |
@@ -166,6 +185,34 @@ python tools/bench/run_benchmark.py \
   --warmup 5 \
   --samples 50 \
   --notes "cpu release benchmark"
+```
+
+Run the YOLO11, YOLO26, and YOLOE CPU benchmark targets:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo11n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLO11 cpu release benchmark"
+
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo26n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLO26 cpu release benchmark"
+
+python tools/bench/run_benchmark.py \
+  --task instance_segmentation \
+  --model yoloe_26n_seg \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50 \
+  --notes "YOLOE cpu release benchmark"
 ```
 
 Run all registered benchmark targets for one backend:

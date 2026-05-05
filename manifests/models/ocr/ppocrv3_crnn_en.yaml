@@ -1,0 +1,41 @@
+name: ppocrv3_crnn_en
+task: ocr
+format: onnx
+models:
+  detection:
+    path: models/ocr/ppocrv3_crnn_en/det.onnx
+    sha256: 03F550C6B406FDA8BF54BD8327815F6C7E2EDD98CEA02348C93D879254366587
+    source_url: https://huggingface.co/opencv/text_detection_ppocr/resolve/main/text_detection_en_ppocrv3_2023may.onnx
+  recognition:
+    path: models/ocr/ppocrv3_crnn_en/rec.onnx
+    sha256: A84B1F6E11A65C2D733CB0CC1F014AAE3F99051E3F11447DC282FAA678EEE544
+    source_url: https://huggingface.co/opencv/text_recognition_crnn/resolve/main/text_recognition_CRNN_EN_2021sep.onnx
+  charset:
+    path: models/ocr/ppocrv3_crnn_en/charset.txt
+    sha256: A29A2F6344E7D135C90CE4E3BF769B07DC270BA3C53A53341FADFB3869FE1C06
+inputs:
+  images:
+    - testdata/ocr/ppocrv3_crnn_en/gsoc.jpg
+    - testdata/ocr/ppocrv3_crnn_en/crnn_demo.jpg
+    - testdata/ocr/ppocrv3_crnn_en/synthetic_control.jpg
+preprocess:
+  detection:
+    algorithm: db
+    width: 736
+    height: 736
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+  recognition:
+    width: 100
+    height: 32
+    channels: 1
+postprocess:
+  detection:
+    binary_threshold: 0.3
+    box_threshold: 0.5
+    unclip_ratio: 2.0
+  recognition:
+    algorithm: ctc
+    blank_index: 0
+outputs:
+  artifact_dir: artifacts/ocr/ppocrv3_crnn_en/cpu

@@ -1,0 +1,22 @@
+name: deeplabv3
+task: segmentation
+format: onnx
+model:
+  path: models/segmentation/deeplabv3/model.onnx
+  sha256: C1ADEAB090F8880B95A969BB0F184519D0AD5A2256E69066739F33CF2614E4FE
+  source: local_cache
+inputs:
+  image:
+    path: testdata/segmentation/test_input.jpg
+  tensor:
+    width: 512
+    height: 512
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: direct
+  scale: 0.00392156862745098
+postprocess:
+  algorithm: argmax_mask
+outputs:
+  artifact_dir: artifacts/segmentation/deeplabv3/cpu

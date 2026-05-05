@@ -110,6 +110,17 @@ cmake --build . -j$(nproc)
   ../testdata/detection/bus.jpg \
   ../artifacts/detection/yolov8n/cpu/bus_result.jpg
 
+# Run newer YOLO detection exports on the CPU backend
+./examples/demo_detection \
+  ../models/detection/yolo11n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolo11n/cpu/bus_result.jpg
+
+./examples/demo_detection \
+  ../models/detection/yolo26n/model.onnx \
+  ../testdata/detection/bus.jpg \
+  ../artifacts/detection/yolo26n/cpu/bus_result.jpg
+
 # Run full pipeline (detection + classification + segmentation)
 ./examples/demo_pipeline \
   ../models/detection/yolov8n/model.onnx \
@@ -124,6 +135,13 @@ cmake --build . -j$(nproc)
   ../testdata/instance_segmentation/bus.jpg \
   ../artifacts/instance_segmentation/yolov8n_seg/cpu/bus_result.jpg \
   ../models/instance_segmentation/yolov8n_seg/labels.txt
+
+# Run YOLOE instance segmentation
+./examples/demo_instance_segmentation \
+  ../models/instance_segmentation/yoloe_26n_seg/model.onnx \
+  ../testdata/instance_segmentation/bus.jpg \
+  ../artifacts/instance_segmentation/yoloe_26n_seg/cpu/bus_result.jpg \
+  ../models/instance_segmentation/yoloe_26n_seg/labels.txt
 
 # Run OCR
 ./examples/demo_ocr \
@@ -213,10 +231,13 @@ Current CPU smoke assets:
 | Task | Model Cache | Test Input | Output |
 |:-----|:------------|:-----------|:-------|
 | Detection | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/detection/yolov8n/cpu/` |
+| Detection | `models/detection/yolo11n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/detection/yolo11n/cpu/` |
+| Detection | `models/detection/yolo26n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/detection/yolo26n/cpu/` |
 | Tracking | `models/detection/yolov8n/model.onnx` | `testdata/detection/bus.jpg` | `artifacts/tracking/yolov8n/cpu/` |
 | Classification | `models/classification/mobilenetv2/model.onnx` | `testdata/classification/test_input.jpg` | `artifacts/classification/mobilenetv2/cpu/` |
 | Segmentation | `models/segmentation/deeplabv3/model.onnx` | `testdata/segmentation/test_input.jpg` | `artifacts/segmentation/deeplabv3/cpu/` |
 | Instance Segmentation | `models/instance_segmentation/yolov8n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` | `artifacts/instance_segmentation/yolov8n_seg/cpu/` |
+| Instance Segmentation | `models/instance_segmentation/yoloe_26n_seg/model.onnx` | `testdata/instance_segmentation/bus.jpg` | `artifacts/instance_segmentation/yoloe_26n_seg/cpu/` |
 | OCR | `models/ocr/ppocrv3_crnn_en/` | `testdata/ocr/ppocrv3_crnn_en/` | `artifacts/ocr/ppocrv3_crnn_en/cpu/` |
 
 `models/` and generated `artifacts/` are local cache/output directories and are
@@ -236,6 +257,29 @@ python tools/bench/run_benchmark.py \
 python tools/bench/run_benchmark.py \
   --task detection \
   --model yolov8n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+
+# Run the YOLO11 / YOLO26 CPU benchmark targets
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo11n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo26n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 5 \
+  --samples 50
+
+# Run the YOLOE CPU benchmark target
+python tools/bench/run_benchmark.py \
+  --task instance_segmentation \
+  --model yoloe_26n_seg \
   --profile-id cpu_opencv_dnn_local \
   --warmup 5 \
   --samples 50

@@ -1,0 +1,53 @@
+task: instance_segmentation
+model:
+  name: yoloe_26n_seg
+  family: YOLOE segmentation
+  format: onnx
+  files:
+    model:
+      path: models/instance_segmentation/yoloe_26n_seg/model.onnx
+      sha256: 9C469A636EFAF66624F6A90CFE95C63068D37BA948CE68E8D6A4B3D7ADFB7124
+    labels:
+      path: models/instance_segmentation/yoloe_26n_seg/labels.txt
+      sha256: BD17F1EE35D5F3C862A4894605855ABBB9DDA4B0621FDB0AC4C2C8C7BB7E730A
+  source:
+    model_card: https://docs.ultralytics.com/models/yoloe/
+    upstream_reference: https://github.com/ultralytics/ultralytics
+    export_note: "COCO80 text embeddings fused into the YOLOE classification head; end2end disabled so OpenCV DNN executes raw heads and C++ postprocess handles NMS/masks."
+    license_note: "Ultralytics model metadata lists AGPL-3.0."
+runtime:
+  backend: cpu
+  engine: opencv_dnn
+input:
+  shape: [1, 3, 640, 640]
+  color: RGB
+  layout: NCHW
+preprocess:
+  resize: letterbox
+  width: 640
+  height: 640
+  scale: 0.00392156862745098
+  pad_color: [114, 114, 114]
+postprocess:
+  algorithm: yoloe_fused_raw_seg
+  predictions: [1, 116, 8400]
+  prototype: [1, 32, 160, 160]
+  fields: [cx, cy, width, height, class_scores, mask_coefficients]
+  num_classes: 80
+  mask_coefficients: 32
+  score_threshold: 0.25
+  nms_threshold: 0.45
+  mask_threshold: 0.5
+testdata:
+  image:
+    path: testdata/instance_segmentation/bus.jpg
+    sha256: C02019C4979C191EB739DDD944445EF408DAD5679ACAB6FD520EF9D434BFBC63
+artifacts:
+  default_output: artifacts/instance_segmentation/yoloe_26n_seg/cpu/bus_result.jpg
+validation:
+  command: >-
+    build/examples/demo_instance_segmentation.exe
+    models/instance_segmentation/yoloe_26n_seg/model.onnx
+    testdata/instance_segmentation/bus.jpg
+    artifacts/instance_segmentation/yoloe_26n_seg/cpu/bus_result.jpg
+    models/instance_segmentation/yoloe_26n_seg/labels.txt

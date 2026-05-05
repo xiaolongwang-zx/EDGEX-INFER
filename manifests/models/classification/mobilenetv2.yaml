@@ -1,0 +1,23 @@
+name: mobilenetv2
+task: classification
+format: onnx
+model:
+  path: models/classification/mobilenetv2/model.onnx
+  sha256: 0EB8CD10C24042A2A5346ACDF54CCF66FD3CA14B2B7D06B6CD3A03F4E1632D89
+  source: local_cache
+inputs:
+  image:
+    path: testdata/classification/test_input.jpg
+  tensor:
+    width: 224
+    height: 224
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: direct
+  scale: 0.00392156862745098
+postprocess:
+  algorithm: softmax_topk
+  max_results: 5
+outputs:
+  artifact_dir: artifacts/classification/mobilenetv2/cpu

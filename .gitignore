@@ -24,7 +24,7 @@ Thumbs.db
 *.exe
 
 # Model cache (large files)
-models/
+/models/
 *.onnx
 *.tflite
 *.rknn
@@ -32,6 +32,7 @@ models/
 *.engine
 *.plan
 *.pt
+/mobileclip2_b.ts
 
 # Runtime outputs
 output/
@@ -51,3 +52,4 @@ testdata/tracking/*.mp4
 # Gradle
 .gradle/
 local.properties
+artifacts/benchmarks/claude.md

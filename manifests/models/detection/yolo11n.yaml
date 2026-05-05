@@ -1,0 +1,27 @@
+name: yolo11n
+task: detection
+format: onnx
+model:
+  path: models/detection/yolo11n/model.onnx
+  sha256: AF85E077C0F1A0A7714299E0A08D8A22C235FFE96CB6C432960922CA90386B61
+  source: local_cache
+inputs:
+  image:
+    path: testdata/detection/bus.jpg
+    sha256: C02019C4979C191EB739DDD944445EF408DAD5679ACAB6FD520EF9D434BFBC63
+  tensor:
+    width: 640
+    height: 640
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: letterbox
+  scale: 0.00392156862745098
+postprocess:
+  algorithm: yolo_center
+  family: YOLO11
+  output_shape: [1, 84, 8400]
+  score_threshold: 0.5
+  nms_threshold: 0.45
+outputs:
+  artifact_dir: artifacts/detection/yolo11n/cpu

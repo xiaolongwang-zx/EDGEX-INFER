@@ -1,0 +1,40 @@
+name: yolov8n_tracking
+task: tracking
+format: onnx
+model:
+  path: models/detection/yolov8n/model.onnx
+  detector: yolov8n
+  source: local_cache
+inputs:
+  image:
+    path: testdata/detection/bus.jpg
+  tensor:
+    width: 640
+    height: 640
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: letterbox
+  scale: 0.00392156862745098
+postprocess:
+  detector_algorithm: yolov8
+  score_threshold: 0.5
+  nms_threshold: 0.45
+tracking:
+  algorithms:
+    - bytetrack
+    - botsort
+    - ocsort
+  track_high_threshold: 0.5
+  track_low_threshold: 0.1
+  new_track_threshold: 0.6
+  match_threshold: 0.5
+  second_match_threshold: 0.3
+  max_age: 30
+  min_hits: 1
+references:
+  bytetrack: https://arxiv.org/abs/2110.06864
+  botsort: https://arxiv.org/abs/2206.14651
+  ocsort: https://github.com/noahcao/OC_SORT
+outputs:
+  artifact_dir: artifacts/tracking/yolov8n/cpu

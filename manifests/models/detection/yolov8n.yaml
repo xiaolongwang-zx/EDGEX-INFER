@@ -1,0 +1,24 @@
+name: yolov8n
+task: detection
+format: onnx
+model:
+  path: models/detection/yolov8n/model.onnx
+  sha256: 28C85042636CE47C6D144AA826E8A6B7AD1408010CA7A52440BAC7EFD0385583
+  source: local_cache
+inputs:
+  image:
+    path: testdata/detection/bus.jpg
+  tensor:
+    width: 640
+    height: 640
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: letterbox
+  scale: 0.00392156862745098
+postprocess:
+  algorithm: yolov8
+  score_threshold: 0.5
+  nms_threshold: 0.45
+outputs:
+  artifact_dir: artifacts/detection/yolov8n/cpu

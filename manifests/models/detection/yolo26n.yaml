@@ -1,0 +1,28 @@
+name: yolo26n
+task: detection
+format: onnx
+model:
+  path: models/detection/yolo26n/model.onnx
+  sha256: CABB78030F893BE4B75EBD52D6F5B3FFF27E6147CAE03ABA9263EF4A0E26A4C1
+  source: local_cache
+inputs:
+  image:
+    path: testdata/detection/bus.jpg
+    sha256: C02019C4979C191EB739DDD944445EF408DAD5679ACAB6FD520EF9D434BFBC63
+  tensor:
+    width: 640
+    height: 640
+    layout: nchw
+    color: rgb
+preprocess:
+  resize: letterbox
+  scale: 0.00392156862745098
+postprocess:
+  algorithm: yolo_end2end
+  family: YOLO26
+  output_shape: [1, 300, 6]
+  fields: [x1, y1, x2, y2, score, class_id]
+  score_threshold: 0.5
+  nms_threshold: 0.45
+outputs:
+  artifact_dir: artifacts/detection/yolo26n/cpu

@@ -100,6 +100,41 @@ python tools/bench/run_benchmark.py \
   --notes "local smoke"
 ```
 
+The CPU detection benchmark set includes the original YOLOv8 target plus
+YOLO11 and YOLO26 exports:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo11n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 1 \
+  --samples 3 \
+  --notes "YOLO11 CPU smoke"
+
+python tools/bench/run_benchmark.py \
+  --task detection \
+  --model yolo26n \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 1 \
+  --samples 3 \
+  --notes "YOLO26 CPU smoke"
+```
+
+YOLOE is tracked as an instance segmentation target. The CPU/OpenCV DNN target
+uses a COCO80-fused raw-head export so the C++ postprocess handles NMS and mask
+assembly:
+
+```bash
+python tools/bench/run_benchmark.py \
+  --task instance_segmentation \
+  --model yoloe_26n_seg \
+  --profile-id cpu_opencv_dnn_local \
+  --warmup 1 \
+  --samples 3 \
+  --notes "YOLOE CPU smoke"
+```
+
 For tracking targets, pass `--algorithm` to select one tracker under the same
 detector model:
 
